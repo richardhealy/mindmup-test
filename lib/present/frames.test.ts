@@ -1,0 +1,95 @@
+import { describe, it, expect } from 'vitest'
+import { parseMup } from '../mup/parse'
+import { buildFrames } from './frames'
+import productivity from '../../maps/productivity.json'
+import saas from '../../maps/saas.json'
+import critical from '../../maps/critical-thinking.json'
+
+const viewport = { width: 1440, height: 900 }
+const maps = [
+  { name: 'productivity', raw: productivity, nodes: 30 },
+  { name: 'saas', raw: saas, nodes: 101 },
+  { name: 'critical', raw: critical, nodes: 222 },
+]
+
+describe('buildFrames', () => {
+  it('opens on an overview of the whole map', () => {
+    const frames = buildFrames(parseMup(critical), viewport)
+    expect(frames[0].kind).toBe('overview')
+    expect(frames[0].nodeIds).toHaveLength(222)
+    expect(frames[0].focusId).toBeNull()
+  })
+
+  for (const { name, raw, nodes } of maps) {
+    describe(name, () => {
+      it('covers every node in at least one non-overview frame', () => {
+        // The critical invariant. Excluding the overview matters: the overview
+        // contains every node, so including it would make this always pass.
+        const model = parseMup(raw)
+        const frames = buildFrames(model, viewport)
+        const covered = new Set(
+          frames.filter((f) => f.kind !== 'overview').flatMap((f) => f.nodeIds),
+        )
+        const missing = [...model.nodesById.keys()].filter((id) => !covered.has(id))
+        expect(missing).toEqual([])
+        expect(covered.size).toBe(nodes)
+      })
+
+      it('produces a presentable number of stops', () => {
+        const frames = buildFrames(parseMup(raw), viewport)
+        expect(frames.length).toBeGreaterThanOrEqual(3)
+        expect(frames.length).toBeLessThanOrEqual(40)
+      })
+
+      it('gives every frame a label, unique id, and non-empty node list', () => {
+        const frames = buildFrames(parseMup(raw), viewport)
+        expect(new Set(frames.map((f) => f.id)).size).toBe(frames.length)
+        for (const frame of frames) {
+          expect(frame.label.length).toBeGreaterThan(0)
+          expect(frame.nodeIds.length).toBeGreaterThan(0)
+          expect(frame.bounds.width).toBeGreaterThan(0)
+        }
+      })
+
+      it('gives every non-overview frame a breadcrumb path ending at its focus', () => {
+        const model = parseMup(raw)
+        const frames = buildFrames(model, viewport)
+        for (const frame of frames.filter((f) => f.kind !== 'overview')) {
+          expect(frame.path.length).toBeGreaterThan(0)
+          expect(frame.path.at(-1)).toBe(model.nodesById.get(frame.focusId!)!.title)
+        }
+      })
+    })
+  }
+
+  it('folds a shallow map into few stops', () => {
+    // 30 nodes at depth 2 should not need many frames.
+    const frames = buildFrames(parseMup(productivity), viewport)
+    expect(frames.length).toBeLessThanOrEqual(10)
+  })
+
+  it('folds deep-but-small subtrees rather than emitting one frame per level', () => {
+    // Map 3 reaches depth 10. A depth-driven rule would emit ~10 nested frames
+    // along that chain; a legibility-driven rule should not.
+    const frames = buildFrames(parseMup(critical), viewport)
+    const maxPath = Math.max(...frames.map((f) => f.path.length))
+    expect(maxPath).toBeLessThan(10)
+  })
+
+  it('emits a stop for every root, including the sticky', () => {
+    const model = parseMup(critical)
+    const frames = buildFrames(model, viewport)
+    const stickyId = model.roots[1].id
+    const covering = frames.filter(
+      (f) => f.kind !== 'overview' && f.nodeIds.includes(stickyId),
+    )
+    expect(covering.length).toBeGreaterThan(0)
+  })
+
+  it('visits frames in reading order: right side before left', () => {
+    const model = parseMup(critical)
+    const frames = buildFrames(model, viewport)
+    const labels = frames.map((f) => f.label)
+    expect(labels.indexOf('Logic')).toBeLessThan(labels.indexOf('Case Studies'))
+  })
+})
