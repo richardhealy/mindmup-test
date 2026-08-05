@@ -8,6 +8,7 @@ import { estimateNodeSize, subtreeNodes, unionRects } from '@/lib/present/geomet
 import { MAX_SCALE } from '@/lib/present/constants'
 import { GRID_BASE_PX, gridOpacity } from '@/lib/present/grid'
 import { MapCanvas } from './MapCanvas'
+import { FloatingBar } from './ui/FloatingBar'
 import { useViewport } from './useViewport'
 
 const MIN_SCALE = 0.05
@@ -209,7 +210,7 @@ export function MapExplorer({
         </div>
       </div>
 
-      <div className="pointer-events-auto absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/90 px-2 py-1.5 text-sm shadow-lg backdrop-blur">
+      <FloatingBar className="pointer-events-auto gap-1 bg-white/90 px-2 py-1.5 text-sm">
         <button
           type="button"
           onClick={() => zoomAbout(1 / 1.2, viewport.width / 2, viewport.height / 2)}
@@ -233,7 +234,7 @@ export function MapExplorer({
         >
           +
         </button>
-      </div>
+      </FloatingBar>
     </div>
   )
 }

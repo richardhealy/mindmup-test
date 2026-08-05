@@ -2,6 +2,7 @@
 
 import type { Step } from '@/lib/present/style'
 import { STYLES } from '@/lib/present/styles'
+import { FloatingBar } from './ui/FloatingBar'
 
 interface Props {
   step: Step
@@ -120,9 +121,7 @@ export function Chrome({
         </div>
       </div>
 
-      <div
-        className={`absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-full px-3 py-2 shadow-lg backdrop-blur ${c.pill}`}
-      >
+      <FloatingBar className={`gap-3 px-3 py-2 ${c.pill}`}>
         <button
           type="button"
           onClick={onPrev}
@@ -144,7 +143,7 @@ export function Chrome({
         >
           &rsaquo;
         </button>
-      </div>
+      </FloatingBar>
     </>
   )
 }
