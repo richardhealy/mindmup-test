@@ -189,6 +189,55 @@ or not a single frame is ever painted. I found this because the animation froze 
 about 7% in a headless browser pane — a good example of a test environment surfacing
 a bug that would have been rare and baffling in production.
 
+## Key decision 5: styles are the unit, not slides
+
+The first version had one idea of what a slide is *and* one way of drawing it,
+fused inside `Presenter`. When a second visual language was needed — a cinematic,
+one-idea-at-a-time deck rather than a tour of the map — that fusion was the thing
+in the way.
+
+A `PresentationStyle` now owns **both halves**: `buildSteps(model)` decides what
+the beats are, and a `Stage` component decides how a beat is drawn. Splitting
+those across the boundary was the original mistake; the presenter knew far too
+much about maps. `Presenter` now keeps only what every style shares — which step
+you are on, how you move between them, and how position is communicated.
+
+The contract is small on purpose. A `Step` must say which node it is about
+(`focusId`) and how you got there (`path`). That is enough to keep the
+breadcrumb, counter, progress bar and click-to-jump working for any style, no
+matter what it draws.
+
+**Two styles is the minimum needed to know whether an abstraction is real**, and
+it helped that one of them existed already — the interface had to accommodate a
+design that was not written for it. The sharpest evidence it works is switching
+style mid-presentation: it preserves the *node*, not the index, because step 17
+of a 336-step deck and step 3 of a 35-step deck are the same place.
+
+### The cinematic style
+
+Reconstructed from a reference deck. For a node: a **cover** (its icon and title
+alone on black), then one **outline** step per child, revealing them cumulatively
+beside a curly brace, then descend into each child in visit order. Childless
+nodes get no cover — they were already revealed in their parent's outline.
+
+**The invariant test caught a real design error here.** The first version capped
+descent at depth 4, on my assumption that a node beyond the cap would still
+surface in an ancestor's outline. That is false: a node's children are revealed
+*only* by its own outline, so cutting descent drops everything below the cut — 39
+nodes of the Critical Thinking map. The same "every node appears somewhere" test
+that guards the guided-map style caught it immediately. There is no cap by
+default now.
+
+The cost is length: 36, 134 and 336 steps for the three maps. That is the honest
+shape of a node-by-node pitch through 222 nodes — the reference tool behaves the
+same way — so rather than hide it, the picker shows each style's step count for
+the chosen map before you commit to it.
+
+**One caveat worth stating:** the reference deck's richness comes substantially
+from per-node iconography. The sample maps carry 0, 1 and 1 icons respectively,
+so covers here are almost entirely typographic. The style renders icons when they
+exist; these files simply do not have them.
+
 ## Smaller decisions
 
 - **Reading order:** right-side children by ascending rank, then left-side by
@@ -328,4 +377,11 @@ In rough priority order:
 9. **Elbow connectors for outline layouts.** In the portrait indented outline the
    centre-to-centre straight lines cross each other and read as slightly tangled;
    right-angled connectors would suit a list far better.
-10. **PDF/deck export**, and an accessibility pass beyond keyboard navigation.
+10. **More styles, now that adding one is cheap** — a speaker-notes/teleprompter
+    style using the `note` field, a compact outline/agenda style, a per-branch
+    summary style. The library exists; each is a step builder and a component.
+11. **Transitions between styles**, and per-style theming beyond light/dark.
+12. **A shorter cinematic deck** that keeps the no-drops guarantee — the current
+    choice is uncapped-and-long or capped-and-lossy, and a smarter rule
+    (grouping leaf clusters into one reveal) would beat both.
+13. **PDF/deck export**, and an accessibility pass beyond keyboard navigation.

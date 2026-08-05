@@ -27,9 +27,25 @@ npm test
 
 51 tests over the pure logic. Also `npm run typecheck` and `npm run lint`.
 
+## Presentation styles
+
+A map can be presented in more than one visual language. Pick one on the home
+page, or switch mid-presentation — the switch preserves the node you are on, not
+the slide number.
+
+| Style | What it is | Steps (map 3) |
+|---|---|---|
+| **Guided map** | The real map stays on screen; each step is a camera move over it. | 35 |
+| **Cinematic** | One idea at a time on black; branches introduced, then revealed point by point. | 336 |
+
+Adding a style means writing a step builder and a `Stage` component and adding it
+to [`lib/present/styles/index.ts`](lib/present/styles/index.ts). Nothing in the presenter, navigation or
+position chrome needs to change — see [`lib/present/style.ts`](lib/present/style.ts) for the contract.
+
 ## How it works
 
-The interesting file is [`lib/present/frames.ts`](lib/present/frames.ts) — it decides what a slide *is*.
+The interesting file is [`lib/present/frames.ts`](lib/present/frames.ts) — it decides what a slide *is* for
+the guided-map style.
 The short version: a subtree that stays readable when fitted to the viewport
 becomes one stop; one that does not becomes a shallow overview of the node plus
 its immediate children, and each child is then visited in turn. Slide count is
@@ -39,13 +55,17 @@ bounded by legibility rather than by tree depth.
 |---|---|
 | `lib/mup/parse.ts` | `.mup` JSON → typed `MapModel`. Owns all format quirks. |
 | `lib/mup/order.ts` | Child ordering from the numeric ranks. |
-| `lib/present/frames.ts` | Segmentation. The heart of the thing. |
+| `lib/present/style.ts` | The `PresentationStyle` contract. |
+| `lib/present/styles/` | The style library and its step builders. |
+| `lib/present/frames.ts` | Guided-map segmentation. The heart of that style. |
 | `lib/present/camera.ts` | Frame + viewport → transform. |
+| `lib/present/compact.ts` | Re-layout of frames that are too spread out to read. |
 | `lib/present/geometry.ts` | Size estimates and subtree bounds. |
+| `components/stages/` | One `Stage` per style — how a beat is drawn. |
 | `components/MapCanvas.tsx` | Nodes at absolute positions + SVG connectors. |
-| `components/Presenter.tsx` | State machine: one index, everything derives. |
-| `components/Chrome.tsx` | Breadcrumb, counter, progress, prev/next. |
-| `components/DetailPanel.tsx` | Notes and attachments in the current frame. |
+| `components/Presenter.tsx` | Index, navigation, chrome. Style-agnostic. |
+| `components/Chrome.tsx` | Breadcrumb, counter, progress, prev/next, style switch. |
+| `components/DetailPanel.tsx` | Notes and attachments in the current step. |
 
 Everything above `components/` is pure and unit-tested; React only renders it.
 
