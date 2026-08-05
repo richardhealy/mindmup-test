@@ -1,51 +1,63 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MapModel, MapNode } from '@/lib/mup/types'
+import type { MapModel, MapNode, Rect } from '@/lib/mup/types'
 
 interface Props {
   model: MapModel
   activeIds: Set<string>
   onNodeClick?: (id: string) => void
-}
-
-interface Centre {
-  cx: number
-  cy: number
+  /**
+   * Reports real, laid-out node rects. The caller needs these to frame the
+   * camera accurately: estimated sizes are good enough to decide *whether* to
+   * zoom, but not to decide exactly where to stop.
+   */
+  onMeasure?: (rects: Map<string, Rect>) => void
 }
 
 function flatten(nodes: MapNode[]): MapNode[] {
   return nodes.flatMap((n) => [n, ...flatten(n.children)])
 }
 
-export function MapCanvas({ model, activeIds, onNodeClick }: Props) {
+export function MapCanvas({ model, activeIds, onNodeClick, onMeasure }: Props) {
   const nodes = useMemo(() => flatten(model.roots), [model])
   const refs = useRef(new Map<string, HTMLElement>())
-  const [centres, setCentres] = useState(new Map<string, Centre>())
+  const [rects, setRects] = useState(new Map<string, Rect>())
 
-  // Most nodes carry no explicit size — they are sized by their text — so
-  // connector endpoints have to come from real layout rather than from the file.
+  // Most nodes carry no explicit size — they are sized by their text, which
+  // wraps — so real geometry has to come from layout rather than from the file.
   // A ResizeObserver is the right tool: it fires once for the initial batch and
   // again only if text reflows, and its callback is a legitimate place to
   // setState (unlike measuring directly in an effect body).
   useEffect(() => {
     const measure = () => {
-      const next = new Map<string, Centre>()
+      const next = new Map<string, Rect>()
       for (const node of nodes) {
         const el = refs.current.get(node.id)
         if (!el) continue
         next.set(node.id, {
-          cx: node.x + el.offsetWidth / 2,
-          cy: node.y + el.offsetHeight / 2,
+          x: node.x,
+          y: node.y,
+          width: el.offsetWidth,
+          height: el.offsetHeight,
         })
       }
-      setCentres(next)
+      setRects(next)
+      onMeasure?.(next)
     }
 
     const observer = new ResizeObserver(measure)
     for (const el of refs.current.values()) observer.observe(el)
     return () => observer.disconnect()
-  }, [nodes])
+  }, [nodes, onMeasure])
+
+  const centres = useMemo(() => {
+    const map = new Map<string, { cx: number; cy: number }>()
+    for (const [id, r] of rects) {
+      map.set(id, { cx: r.x + r.width / 2, cy: r.y + r.height / 2 })
+    }
+    return map
+  }, [rects])
 
   const edges = nodes.flatMap((parent) =>
     parent.children.map((child) => ({ from: parent.id, to: child.id })),
@@ -119,6 +131,13 @@ function MapNodeView({
   const size = node.explicitSize ?? undefined
   const isRoot = node.depth === 0 && node.kind === 'default'
 
+  // The baked-in coordinates space siblings ~80px apart, which assumes
+  // single-line nodes sized to their text. Wrapping a title makes the node
+  // taller than its slot and it collides with its neighbour, so ordinary nodes
+  // must not wrap. Stickies and images carry explicit dimensions and do wrap
+  // inside them.
+  const wraps = size !== undefined
+
   const palette =
     node.kind === 'sticky'
       ? 'bg-amber-100 text-stone-800 shadow-md'
@@ -140,14 +159,15 @@ function MapNodeView({
         minHeight: size?.height,
         fontSize: 19,
         lineHeight: 1.25,
-        maxWidth: size?.width ?? 320,
       }}
     >
       {node.imageUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img src={node.imageUrl} alt={node.title} className="mb-2 w-full rounded" />
       ) : null}
-      <span className="whitespace-pre-wrap">{node.title}</span>
+      <span className={wraps ? 'whitespace-pre-wrap' : 'whitespace-nowrap'}>
+        {node.title}
+      </span>
       {node.note || node.attachmentName ? (
         <span className="ml-1.5 align-super text-xs opacity-50">●</span>
       ) : null}

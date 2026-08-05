@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { MapModel } from '@/lib/mup/types'
+import type { MapModel, Rect } from '@/lib/mup/types'
 import { buildFrames } from '@/lib/present/frames'
 import { cameraFor } from '@/lib/present/camera'
+import { unionRects } from '@/lib/present/geometry'
 import { MapCanvas } from './MapCanvas'
 import { Chrome } from './Chrome'
 import { DetailPanel } from './DetailPanel'
@@ -25,10 +26,26 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
     return () => window.removeEventListener('resize', measure)
   }, [])
 
+  const [measured, setMeasured] = useState<Map<string, Rect> | null>(null)
+  const onMeasure = useCallback((rects: Map<string, Rect>) => setMeasured(rects), [])
+
   const frames = useMemo(() => buildFrames(model, viewport), [model, viewport])
   const safeIndex = Math.min(index, frames.length - 1)
   const frame = frames[safeIndex]
-  const camera = cameraFor(frame.bounds, viewport)
+
+  // Frame from real laid-out rects once we have them. The estimates in
+  // frames.ts are accurate enough to choose which nodes belong to a stop, but
+  // not accurate enough to aim the camera — wrapped titles are much taller
+  // than a single-line estimate, which would clip the bottom of a frame.
+  const bounds = useMemo(() => {
+    if (!measured) return frame.bounds
+    const rects = frame.nodeIds
+      .map((id) => measured.get(id))
+      .filter((r): r is Rect => r !== undefined)
+    return rects.length > 0 ? unionRects(rects) : frame.bounds
+  }, [measured, frame])
+
+  const camera = cameraFor(bounds, viewport)
   const activeIds = useMemo(() => new Set(frame.nodeIds), [frame])
 
   const go = useCallback(
@@ -79,7 +96,13 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
     return () => window.removeEventListener('keydown', onKey)
   }, [frames.length, go, onExit])
 
-  const focused = frame.focusId ? model.nodesById.get(frame.focusId) ?? null : null
+  const framedNodes = useMemo(
+    () =>
+      frame.nodeIds
+        .map((id) => model.nodesById.get(id))
+        .filter((n): n is NonNullable<typeof n> => n !== undefined),
+    [frame, model],
+  )
 
   return (
     <div ref={shell} className="relative h-screen w-screen overflow-hidden bg-[#F7F7F8]">
@@ -89,10 +112,15 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
           transform: `translate(${camera.tx}px, ${camera.ty}px) scale(${camera.scale})`,
         }}
       >
-        <MapCanvas model={model} activeIds={activeIds} onNodeClick={jumpToNode} />
+        <MapCanvas
+          model={model}
+          activeIds={activeIds}
+          onNodeClick={jumpToNode}
+          onMeasure={onMeasure}
+        />
       </div>
 
-      <DetailPanel node={focused} />
+      <DetailPanel nodes={framedNodes} />
 
       <Chrome
         frame={frame}
