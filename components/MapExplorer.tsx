@@ -6,6 +6,7 @@ import type { Size } from '@/lib/present/compact'
 import { cameraFor, type Camera } from '@/lib/present/camera'
 import { estimateNodeSize, subtreeNodes, unionRects } from '@/lib/present/geometry'
 import { MAX_SCALE } from '@/lib/present/constants'
+import { gridSpacing } from '@/lib/present/grid'
 import { MapCanvas } from './MapCanvas'
 
 const MIN_SCALE = 0.05
@@ -67,6 +68,7 @@ export function MapExplorer({
   )
 
   const view = userView ?? fitted
+  const gridStep = gridSpacing(view.scale) * view.scale
 
   const zoomAbout = useCallback(
     (factor: number, originX: number, originY: number) => {
@@ -165,6 +167,19 @@ export function MapExplorer({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+        style={{
+          /*
+           * The dot grid is painted on the viewport, not on the transformed
+           * layer, so it costs nothing however large the map is. Panning moves
+           * its origin and zooming changes its spacing, so it travels with the
+           * map — while `gridSpacing` keeps the on-screen gap readable at every
+           * zoom instead of dissolving at fit scale.
+           */
+          backgroundImage:
+            'radial-gradient(circle, rgba(28, 25, 23, 0.16) 1px, transparent 1px)',
+          backgroundSize: `${gridStep}px ${gridStep}px`,
+          backgroundPosition: `${view.tx}px ${view.ty}px`,
+        }}
       >
         <div
           className="absolute left-0 top-0 origin-top-left"
