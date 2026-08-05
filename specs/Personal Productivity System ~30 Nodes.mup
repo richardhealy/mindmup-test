@@ -1,0 +1,505 @@
+{
+  "id": "root",
+  "formatVersion": 3,
+  "ideas": {
+    "1": {
+      "id": "18327e71-db2a-433f-991a-230693f69281",
+      "title": "Personal Productivity System",
+      "attr": {
+        "style": {
+          "cornerRadius": "Rnd",
+          "padding": "XL",
+          "shadow": "None"
+        },
+        "position": [
+          223.91795,
+          -24.4,
+          1
+        ],
+        "side": "right"
+      },
+      "ideas": {
+        "1": {
+          "id": "c4f59c19-b2ee-4180-ae76-838d9adbcc76",
+          "title": "Capture",
+          "attr": {
+            "position": [
+              586.68255,
+              -783.4,
+              1
+            ],
+            "side": "right"
+          },
+          "ideas": {
+            "1": {
+              "id": "bb455b32-2aab-4971-9221-8e67f2bc6085",
+              "title": "Quick Notes",
+              "attr": {
+                "position": [
+                  782.90135,
+                  -903.4,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "2": {
+              "id": "c7d10499-8ac2-4c51-a32d-8790f9884632",
+              "title": "Voice Memos",
+              "attr": {
+                "position": [
+                  782.90135,
+                  -822.6,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "3": {
+              "id": "7223d11b-1de0-4359-973f-72dac0a862b9",
+              "title": "Email Inbox",
+              "attr": {
+                "position": [
+                  782.90135,
+                  -741.8,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "4": {
+              "id": "f7ce8995-0b60-4229-95b8-caa85a96461d",
+              "title": "Ideas Parking Lot",
+              "attr": {
+                "position": [
+                  782.90135,
+                  -661,
+                  1
+                ],
+                "side": "right"
+              }
+            }
+          }
+        },
+        "2": {
+          "id": "ba95cbb3-15f8-4bba-9e82-4e5199b1ed97",
+          "title": "Plan",
+          "attr": {
+            "position": [
+              586.68255,
+              -460.4,
+              1
+            ],
+            "side": "right"
+          },
+          "ideas": {
+            "1": {
+              "id": "a1b38602-e165-407b-9a07-8ecc0b323b34",
+              "title": "Define Top 3 Priorities",
+              "attr": {
+                "position": [
+                  758.64735,
+                  -580.4,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "2": {
+              "id": "1e4c5664-f3be-4097-8841-90069036f380",
+              "title": "Time Blocking",
+              "attr": {
+                "position": [
+                  758.64735,
+                  -499.6,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "3": {
+              "id": "fb920ef3-f6d5-4c5f-ab22-e97aecd3c4b5",
+              "title": "Weekly Review",
+              "attr": {
+                "position": [
+                  758.64735,
+                  -418.8,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "4": {
+              "id": "cc4c46a2-36a8-49e5-8b8d-caefb1df84cc",
+              "title": "Quarterly Goals",
+              "attr": {
+                "position": [
+                  758.64735,
+                  -338,
+                  1
+                ],
+                "side": "right"
+              }
+            }
+          }
+        },
+        "3": {
+          "id": "b559f18a-cd67-439e-a2e7-326450ce563c",
+          "title": "Execute",
+          "attr": {
+            "position": [
+              586.68255,
+              -137.4,
+              1
+            ],
+            "side": "right"
+          },
+          "ideas": {
+            "1": {
+              "id": "eedc6dbc-4b46-4b4b-b95a-0b4f2fa00830",
+              "title": "Deep Work",
+              "attr": {
+                "position": [
+                  782.96965,
+                  -257.4,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "2": {
+              "id": "8b211dd6-cb6b-4651-ac79-669c21705014",
+              "title": "Meetings",
+              "attr": {
+                "position": [
+                  782.96965,
+                  -176.6,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "3": {
+              "id": "6b34de0d-f1fa-4610-8bc5-0d40d6cf5c1d",
+              "title": "Email & Messages",
+              "attr": {
+                "position": [
+                  782.96965,
+                  -95.80000000000001,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "4": {
+              "id": "60bebf1d-f1e0-4b32-bc00-1dfabc9d11f0",
+              "title": "Breaks",
+              "attr": {
+                "position": [
+                  782.96965,
+                  -15.00000000000001,
+                  1
+                ],
+                "side": "right"
+              }
+            }
+          }
+        },
+        "4": {
+          "id": "2f874509-f89d-4843-97fc-ba45b3373e06",
+          "title": "Organize",
+          "attr": {
+            "position": [
+              586.68255,
+              185.6,
+              1
+            ],
+            "side": "right"
+          },
+          "ideas": {
+            "1": {
+              "id": "8dca583d-3da3-47b5-a9e6-168c2c3fc8dc",
+              "title": "Projects",
+              "attr": {
+                "position": [
+                  789.7235499999999,
+                  65.6,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "2": {
+              "id": "d283c34a-f589-463c-b96d-0eb8e5092b19",
+              "title": "Areas of Responsibility",
+              "attr": {
+                "position": [
+                  789.7235499999999,
+                  146.4,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "3": {
+              "id": "adc5f694-9e43-4703-9d42-8f72ad80771d",
+              "title": "Reference Material",
+              "attr": {
+                "position": [
+                  789.7235499999999,
+                  227.2,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "4": {
+              "id": "963c9dda-0004-4518-8d2c-7f5e2ebe2ee9",
+              "title": "Someday / Maybe",
+              "attr": {
+                "position": [
+                  789.7235499999999,
+                  308,
+                  1
+                ],
+                "side": "right"
+              }
+            }
+          }
+        },
+        "5": {
+          "id": "751eebb0-7631-4e67-b792-8209271d3122",
+          "title": "Review",
+          "attr": {
+            "position": [
+              586.68255,
+              468.6,
+              1
+            ],
+            "side": "right"
+          },
+          "ideas": {
+            "1": {
+              "id": "cc434d41-a5bb-44b4-82f4-3d995f7efb88",
+              "title": "Daily Shutdown",
+              "attr": {
+                "position": [
+                  777.50095,
+                  388.6,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "2": {
+              "id": "b9899496-7564-4178-af74-6573b38fcf0d",
+              "title": "Weekly Reflection",
+              "attr": {
+                "position": [
+                  777.50095,
+                  469.4,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "3": {
+              "id": "4316f193-50b3-4671-9b7a-4ea5167d0eee",
+              "title": "Lessons Learned",
+              "attr": {
+                "position": [
+                  777.50095,
+                  550.2,
+                  1
+                ],
+                "side": "right"
+              }
+            }
+          }
+        },
+        "6": {
+          "id": "85036d8a-67eb-435c-8b93-32c6b9d81bd5",
+          "title": "Habits",
+          "attr": {
+            "position": [
+              586.68255,
+              750.6,
+              1
+            ],
+            "side": "right"
+          },
+          "ideas": {
+            "1": {
+              "id": "f4f4cd2b-1809-4055-8cec-4c054ace17e8",
+              "title": "Exercise",
+              "attr": {
+                "position": [
+                  772.24405,
+                  630.6,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "2": {
+              "id": "c4ce3b07-9ac8-4765-bc60-9bcb7bf77352",
+              "title": "Reading",
+              "attr": {
+                "position": [
+                  772.24405,
+                  711.4,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "3": {
+              "id": "d241d343-55b2-435d-ba63-ca2ac288e6e4",
+              "title": "Family Time",
+              "attr": {
+                "position": [
+                  772.24405,
+                  792.2,
+                  1
+                ],
+                "side": "right"
+              }
+            },
+            "4": {
+              "id": "9cd9704e-a197-40b4-9229-c72652a8adee",
+              "title": "Sleep Routine",
+              "attr": {
+                "position": [
+                  772.24405,
+                  873,
+                  1
+                ],
+                "side": "right"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "title": "Personal Productivity System ~30 Nodes",
+  "theme": {
+    "name": "Default Theme",
+    "node": [
+      {
+        "name": "default",
+        "backgroundColor": "#FFFFFF",
+        "border": {
+          "type": "surround",
+          "line": {
+            "color": "transparent"
+          }
+        },
+        "text": {
+          "color": "#2C2E33",
+          "font": {
+            "size": 14,
+            "sizePx": 19,
+            "weight": "400",
+            "family": "Inter"
+          }
+        },
+        "cornerRadius": 12,
+        "padding": 16
+      },
+      {
+        "name": "level_0",
+        "backgroundColor": "#2C2E33",
+        "border": {
+          "type": "surround",
+          "line": {
+            "color": "transparent"
+          }
+        },
+        "text": {
+          "color": "#FFFFFF",
+          "font": {
+            "size": 14,
+            "sizePx": 19,
+            "weight": "400",
+            "family": "Inter"
+          }
+        }
+      }
+    ],
+    "connector": {
+      "quadratic": {
+        "type": "quadratic",
+        "controlPoint": {
+          "above": {
+            "width": 0,
+            "height": 1.75
+          },
+          "below": {
+            "width": 0,
+            "height": 1.75
+          },
+          "horizontal": {
+            "width": 0,
+            "height": 1
+          }
+        },
+        "label": {
+          "position": {
+            "ratio": 0.5
+          },
+          "backgroundColor": "transparent",
+          "borderColor": "transparent",
+          "text": {
+            "color": "#4F4F4F",
+            "font": {
+              "size": 9,
+              "sizePx": 12,
+              "weight": "normal"
+            }
+          }
+        },
+        "line": {
+          "color": "#D5D5D6",
+          "lineStyle": "solid",
+          "width": 2
+        }
+      }
+    },
+    "link": {
+      "default": {
+        "line": {
+          "color": "red",
+          "lineStyle": "dashed",
+          "width": 1
+        },
+        "label": {
+          "position": {
+            "ratio": 0.5
+          },
+          "backgroundColor": "theme:canvas.backgroundColor",
+          "borderColor": "theme:canvas.backgroundColor",
+          "text": {
+            "color": "#4F4F4F",
+            "font": {
+              "size": 9,
+              "sizePx": 12,
+              "weight": "normal"
+            }
+          }
+        }
+      }
+    },
+    "canvas": {
+      "backgroundColor": "#FAFAFA"
+    }
+  },
+  "attr": {
+    "theme": "Default Theme"
+  },
+  "layout": {
+    "type": "STANDARD_MINDMAP",
+    "direction": "DEFAULT",
+    "style": "BUBBLES"
+  }
+}
