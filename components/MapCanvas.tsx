@@ -1,48 +1,50 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MapModel, MapNode, Rect } from '@/lib/mup/types'
+import type { MapModel, MapNode } from '@/lib/mup/types'
+import type { Placement, Size } from '@/lib/present/compact'
 
 interface Props {
   model: MapModel
   activeIds: Set<string>
   onNodeClick?: (id: string) => void
+  /** Reports real, laid-out node sizes so the caller can frame the camera. */
+  onMeasure?: (sizes: Map<string, Size>) => void
   /**
-   * Reports real, laid-out node rects. The caller needs these to frame the
-   * camera accurately: estimated sizes are good enough to decide *whether* to
-   * zoom, but not to decide exactly where to stop.
+   * Per-node position overrides for the current frame. When present the frame is
+   * compacted: only the placed nodes are shown, and they animate to the given
+   * positions. Null means render the map at its true baked-in coordinates.
    */
-  onMeasure?: (rects: Map<string, Rect>) => void
+  placements?: Map<string, Placement> | null
 }
 
 function flatten(nodes: MapNode[]): MapNode[] {
   return nodes.flatMap((n) => [n, ...flatten(n.children)])
 }
 
-export function MapCanvas({ model, activeIds, onNodeClick, onMeasure }: Props) {
+export function MapCanvas({
+  model,
+  activeIds,
+  onNodeClick,
+  onMeasure,
+  placements = null,
+}: Props) {
   const nodes = useMemo(() => flatten(model.roots), [model])
   const refs = useRef(new Map<string, HTMLElement>())
-  const [rects, setRects] = useState(new Map<string, Rect>())
+  const [sizes, setSizes] = useState(new Map<string, Size>())
 
-  // Most nodes carry no explicit size — they are sized by their text, which
-  // wraps — so real geometry has to come from layout rather than from the file.
-  // A ResizeObserver is the right tool: it fires once for the initial batch and
-  // again only if text reflows, and its callback is a legitimate place to
-  // setState (unlike measuring directly in an effect body).
+  // Most nodes carry no explicit size — they are sized by their text — so real
+  // geometry has to come from layout rather than from the file. A ResizeObserver
+  // is the right tool: it fires once for the initial batch, again only if text
+  // reflows, and its callback is a legitimate place to setState.
   useEffect(() => {
     const measure = () => {
-      const next = new Map<string, Rect>()
+      const next = new Map<string, Size>()
       for (const node of nodes) {
         const el = refs.current.get(node.id)
-        if (!el) continue
-        next.set(node.id, {
-          x: node.x,
-          y: node.y,
-          width: el.offsetWidth,
-          height: el.offsetHeight,
-        })
+        if (el) next.set(node.id, { width: el.offsetWidth, height: el.offsetHeight })
       }
-      setRects(next)
+      setSizes(next)
       onMeasure?.(next)
     }
 
@@ -51,23 +53,34 @@ export function MapCanvas({ model, activeIds, onNodeClick, onMeasure }: Props) {
     return () => observer.disconnect()
   }, [nodes, onMeasure])
 
+  const compacted = placements !== null
+
   const centres = useMemo(() => {
     const map = new Map<string, { cx: number; cy: number }>()
-    for (const [id, r] of rects) {
-      map.set(id, { cx: r.x + r.width / 2, cy: r.y + r.height / 2 })
+    for (const node of nodes) {
+      const size = sizes.get(node.id)
+      if (!size) continue
+      const at = placements?.get(node.id) ?? { x: node.x, y: node.y }
+      map.set(node.id, { cx: at.x + size.width / 2, cy: at.y + size.height / 2 })
     }
     return map
-  }, [rects])
+  }, [nodes, sizes, placements])
 
-  const edges = nodes.flatMap((parent) =>
-    parent.children.map((child) => ({ from: parent.id, to: child.id })),
-  )
+  // In a compacted frame only the placed nodes have meaningful positions, so
+  // everything else is hidden rather than left sitting at coordinates that no
+  // longer relate to what is on screen.
+  const isVisible = (id: string) => !compacted || placements.has(id)
 
   const line = (fromId: string, toId: string) => {
+    if (!isVisible(fromId) || !isVisible(toId)) return null
     const a = centres.get(fromId)
     const b = centres.get(toId)
     return a && b ? { x1: a.cx, y1: a.cy, x2: b.cx, y2: b.cy } : null
   }
+
+  const edges = nodes.flatMap((parent) =>
+    parent.children.map((child) => ({ from: parent.id, to: child.id })),
+  )
 
   return (
     <div className="relative">
@@ -82,7 +95,6 @@ export function MapCanvas({ model, activeIds, onNodeClick, onMeasure }: Props) {
               {...l}
               stroke={lit ? '#2C2E33' : '#D4D6DB'}
               strokeWidth={lit ? 2 : 1}
-              className="transition-[stroke] duration-500"
             />
           )
         })}
@@ -101,18 +113,23 @@ export function MapCanvas({ model, activeIds, onNodeClick, onMeasure }: Props) {
         })}
       </svg>
 
-      {nodes.map((node) => (
-        <MapNodeView
-          key={node.id}
-          node={node}
-          active={activeIds.has(node.id)}
-          onClick={onNodeClick}
-          register={(el) => {
-            if (el) refs.current.set(node.id, el)
-            else refs.current.delete(node.id)
-          }}
-        />
-      ))}
+      {nodes.map((node) => {
+        const at = placements?.get(node.id)
+        return (
+          <MapNodeView
+            key={node.id}
+            node={node}
+            active={activeIds.has(node.id)}
+            hidden={!isVisible(node.id)}
+            offset={at ? { dx: at.x - node.x, dy: at.y - node.y } : null}
+            onClick={onNodeClick}
+            register={(el) => {
+              if (el) refs.current.set(node.id, el)
+              else refs.current.delete(node.id)
+            }}
+          />
+        )
+      })}
     </div>
   )
 }
@@ -120,11 +137,15 @@ export function MapCanvas({ model, activeIds, onNodeClick, onMeasure }: Props) {
 function MapNodeView({
   node,
   active,
+  hidden,
+  offset,
   onClick,
   register,
 }: {
   node: MapNode
   active: boolean
+  hidden: boolean
+  offset: { dx: number; dy: number } | null
   onClick?: (id: string) => void
   register: (el: HTMLElement | null) => void
 }) {
@@ -134,8 +155,7 @@ function MapNodeView({
   // The baked-in coordinates space siblings ~80px apart, which assumes
   // single-line nodes sized to their text. Wrapping a title makes the node
   // taller than its slot and it collides with its neighbour, so ordinary nodes
-  // must not wrap. Stickies and images carry explicit dimensions and do wrap
-  // inside them.
+  // must not wrap. Stickies and images carry explicit dimensions and do wrap.
   const wraps = size !== undefined
 
   const palette =
@@ -145,12 +165,14 @@ function MapNodeView({
         ? 'bg-[#2C2E33] text-white shadow-md'
         : 'bg-white text-[#2C2E33] shadow-sm'
 
+  const opacity = hidden ? 'opacity-0' : active ? 'opacity-100' : 'opacity-15'
+
   return (
     <div
       ref={register}
-      onClick={() => onClick?.(node.id)}
-      className={`absolute cursor-pointer rounded-xl px-4 py-3 transition-opacity duration-500 ${palette} ${
-        active ? 'opacity-100' : 'opacity-15'
+      onClick={() => (hidden ? undefined : onClick?.(node.id))}
+      className={`absolute rounded-xl px-4 py-3 transition-all duration-700 ease-out ${palette} ${opacity} ${
+        hidden ? 'pointer-events-none' : 'cursor-pointer'
       }`}
       style={{
         left: node.x,
@@ -159,6 +181,7 @@ function MapNodeView({
         minHeight: size?.height,
         fontSize: 19,
         lineHeight: 1.25,
+        transform: offset ? `translate(${offset.dx}px, ${offset.dy}px)` : undefined,
       }}
     >
       {node.imageUrl ? (

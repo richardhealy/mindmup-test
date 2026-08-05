@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MindMup Present Mode — prototype
 
-## Getting Started
+Presents a MindMup `.mup` mind map as a slide-style presentation. Each slide is a
+**camera position over the real map** rather than an abstract text slide: the map
+stays on screen, the current branch is framed and lit, everything else dims.
 
-First, run the development server:
+**Live demo:** _see note in [docs/walkthrough.md](docs/walkthrough.md#hosted-demo) — Deployment Protection must be
+turned off before the URL is publicly reachable._
+
+## Running it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then pick one of the three bundled sample maps.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Controls:** `→` / `↓` / `Space` next · `←` / `↑` previous · `Home` / `End` first
+and last · `Esc` exit · **click any node** to jump to its stop.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Verifying it
 
-## Learn More
+```bash
+npm test
+```
 
-To learn more about Next.js, take a look at the following resources:
+51 tests over the pure logic. Also `npm run typecheck` and `npm run lint`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The interesting file is [`lib/present/frames.ts`](lib/present/frames.ts) — it decides what a slide *is*.
+The short version: a subtree that stays readable when fitted to the viewport
+becomes one stop; one that does not becomes a shallow overview of the node plus
+its immediate children, and each child is then visited in turn. Slide count is
+bounded by legibility rather than by tree depth.
 
-## Deploy on Vercel
+| Module | Responsibility |
+|---|---|
+| `lib/mup/parse.ts` | `.mup` JSON → typed `MapModel`. Owns all format quirks. |
+| `lib/mup/order.ts` | Child ordering from the numeric ranks. |
+| `lib/present/frames.ts` | Segmentation. The heart of the thing. |
+| `lib/present/camera.ts` | Frame + viewport → transform. |
+| `lib/present/geometry.ts` | Size estimates and subtree bounds. |
+| `components/MapCanvas.tsx` | Nodes at absolute positions + SVG connectors. |
+| `components/Presenter.tsx` | State machine: one index, everything derives. |
+| `components/Chrome.tsx` | Breadcrumb, counter, progress, prev/next. |
+| `components/DetailPanel.tsx` | Notes and attachments in the current frame. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Everything above `components/` is pure and unit-tested; React only renders it.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [docs/walkthrough.md](docs/walkthrough.md) for the decisions and reasoning.

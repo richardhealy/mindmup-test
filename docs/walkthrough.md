@@ -1,0 +1,220 @@
+# Present Mode — implementation walkthrough
+
+## What I built
+
+A Present Mode prototype that turns a `.mup` mind map into a navigable, slide-style
+presentation. The map renders once at full fidelity and never leaves the screen;
+each "slide" is a camera position that frames one part of it. Advancing animates
+the camera, dims everything outside the current frame, and updates a breadcrumb
+showing where you are in the tree. It works across all three sample maps, from the
+30-node/depth-2 one to the 222-node/depth-10 one with two roots.
+
+## The decision that shaped everything: read the file first
+
+Before designing anything I read the three `.mup` files properly. Three findings
+changed the approach:
+
+1. **Every node carries absolute `[x, y, z]` coordinates.** The layout is
+   pre-computed and baked into the file. There is no need for a layout engine —
+   rendering the real map is "position a div per node, draw connectors."
+2. **Child order lives in the numeric object keys**, not an array, and negative
+   ranks mean the left side of the map. So reading order is a decision, not a given.
+3. **The Critical Thinking map has two roots**, and its depth ranges to 10 while the
+   simplest map reaches 2.
+
+Finding 1 is the important one. It means the most interesting presentation approach
+is also the cheapest, which is not usually how that works.
+
+## Key decision 1: slides are camera positions, not text slides
+
+The obvious implementation is to walk the tree and emit a slide per node with its
+children as bullets. I rejected that. It discards the spatial relationships that are
+the entire reason the content is a mind map rather than an outline — it answers the
+brief while throwing away the file's most valuable asset. It would also emit ~115
+slides on the third map without an arbitrary cap.
+
+Keeping the real map on screen means the audience watches you walk it. Position is
+communicated *literally*, structure stays visible, and a deep subtree is just a
+tighter zoom rather than ten more slides.
+
+I also considered a hybrid — composed text slides with a corner minimap. I rejected
+it as the compromise that costs more than either thing it compromises between: two
+rendering systems to build, for a result less striking than the camera approach.
+
+## Key decision 2: segmentation by legibility, not by depth
+
+This is the part I'd most want to discuss with a teammate, so it is the part I
+thought hardest about.
+
+Both obvious rules fail on the real data. One slide per node gives 222 slides on
+map 3. One slide per *internal* node gives 115. A fixed depth cap is arbitrary: it
+treats depth as the thing that matters, when the thing that actually matters is
+whether the audience can read the screen.
+
+So the rule is: for a node, compute the bounding box of its whole subtree, and ask
+whether fitting that box to the viewport leaves text above a readability threshold.
+
+- **Yes** → the whole subtree becomes one stop. Show it all, because we can.
+- **No** → emit a shallow stop (the node plus its immediate children) and recurse
+  into each child that is still too big.
+
+Slide count is then bounded by what a human can read rather than by how deeply the
+author happened to nest things. It needs no per-map tuning, and it states in one
+sentence: **the deck's structure is derived from readability.**
+
+### It works, and here are the numbers
+
+Measured at a 1440×900 viewport:
+
+| Map | Nodes | Tree depth | Stops | Deepest breadcrumb |
+|---|---|---|---|---|
+| Personal Productivity System | 30 | 2 | 8 | 2 |
+| Launching a SaaS Product | 101 | 4 | 11 | 3 |
+| Critical Thinking & Problem Solving | 222 | 10 | 26 | 4 |
+
+The third row is the point. A depth-10 map produces 26 stops with breadcrumbs never
+deeper than 4, because its deep chains are geometrically *small* and fold into single
+frames. A per-internal-node rule would have produced 115 stops; a depth-driven rule
+would have nested ten levels deep.
+
+One consequence worth naming: **stop count depends on the viewport.** The same map in
+a small window produces more stops (map 3 gives 52 at 809×851). That is the rule
+behaving correctly rather than a bug — a smaller screen genuinely can't show as much
+legibly — but it does mean the deck is not a fixed artifact, which would matter if
+you ever wanted stable slide numbers or shareable deep links.
+
+## Smaller decisions
+
+- **Reading order:** right-side children by ascending rank, then left-side by
+  ascending absolute rank; each side top-to-bottom. This matches how you'd read the
+  map aloud. Clockwise (right down, left back up) is defensible but harder to explain.
+- **Opening slide:** the whole map, fitted. A mind map presentation should establish
+  the big picture before descending into it.
+- **The second root.** Map 3's second root is a "Simple sticky" with no children. I
+  gave it a stop rather than filtering it out — silently dropping content is a worse
+  failure than one slightly odd slide. It also turns out one of the map's two
+  cross-links *targets* that sticky, so the author did relate it to the map, just not
+  through the hierarchy. That settled it.
+- **Cross-links** are drawn as dashed connectors so they're visible, but they don't
+  create stops. Linearising a graph is a much bigger problem than this task warrants.
+- **Position indication** is three layers: a breadcrumb of the path from the root, a
+  counter and progress bar, and the dimmed-but-visible surrounding map. The
+  breadcrumb is the one I care about — in a tree, "where am I" is a *path*, not an
+  index, so `Evidence / Research / Primary Sources` tells you more than `14 / 26`.
+- **Click any node to jump.** Cheap once frames and the camera exist, and it makes
+  the map itself the navigation control — a better answer to "prev/next" than
+  prev/next alone.
+
+## Architecture
+
+The organising principle: **the interesting logic is pure and tested; React only
+renders it.** Segmentation is the thing worth scrutinising, so it must be
+inspectable without a browser.
+
+```
+lib/mup/parse.ts        .mup JSON → typed MapModel          (pure)
+lib/mup/order.ts        child ordering rules                (pure)
+lib/present/frames.ts   MapModel → Frame[]  ← the heart     (pure, unit-tested)
+lib/present/camera.ts   Frame + viewport → {scale, tx, ty}  (pure)
+lib/present/geometry.ts size estimates, subtree bounds      (pure)
+components/*            thin renderers over the above
+```
+
+State is one integer. `currentIndex` changes, the camera derives a transform, CSS
+transitions animate it. No animation library, no state management library.
+
+## Testing, and the one test that matters
+
+51 tests over the pure modules, run against the **real sample files** rather than
+synthetic fixtures — which is what caught the two-root case.
+
+The test I'd point at is the coverage invariant: *every node appears in at least one
+frame.* It deliberately **excludes the opening overview frame**, because the overview
+contains every node and would make the assertion vacuously true no matter how broken
+segmentation was. That distinction is the difference between a real guard and a
+decorative one.
+
+## What browser verification caught that tests didn't
+
+Three defects that unit tests could not have found, all discovered by walking the
+real maps on screen:
+
+1. **Frames clipped their own content.** I was aiming the camera using *estimated*
+   node sizes. Estimates are fine for deciding *whether* a subtree is readable, but
+   not for deciding exactly where to stop — a wrapped two-line title is far taller
+   than a one-line estimate, so the bottom of a frame fell off screen. Fixed by
+   framing from measured DOM rects, while segmentation still uses estimates.
+2. **Siblings overlapped.** I capped node width, so long titles wrapped and nodes
+   grew taller than the ~80px sibling spacing baked into the file's coordinates.
+   The format assumes single-line nodes sized to their text; ordinary nodes now
+   don't wrap.
+3. **Notes and attachments never appeared.** The detail panel keyed off the focused
+   node — but every rich-content node in the samples is a leaf inside a *folded*
+   subtree, so none is ever a frame's focus. The content was silently dropped, which
+   is exactly what I'd said I wanted to avoid. The panel now surfaces rich content
+   for any node in the current frame.
+
+I'm including these because the failure mode they share is interesting: all three
+came from a reasonable-sounding assumption that only breaks against real data.
+
+## Time
+
+The plan I worked to budgeted the 10 hours as below. **Actual hours to be filled in
+before sending** — I'm not going to invent them.
+
+| Activity | Planned | Actual |
+|---|---|---|
+| Reading the spec + samples, planning, pre-task message | 0.5 | |
+| Parse, types, ordering | 1.0 | |
+| Map rendering: nodes, connectors, theme | 2.0 | |
+| Segmentation + tests | 2.0 | |
+| Camera + transitions | 1.5 | |
+| Navigation, breadcrumb, counter, click-to-jump | 1.0 | |
+| Notes / images / attachments | 0.5 | |
+| Deploy + write-up | 1.5 | |
+| **Total** | **10.0** | |
+
+Worth noting where the time actually concentrated: reading the file format carefully
+up front was the highest-leverage half hour, because finding the baked-in coordinates
+is what made the camera approach affordable. The debugging time went almost entirely
+on the three browser-only defects above, not on the segmentation logic — which
+arrived correct on the first run and needed no tuning.
+
+## Hosted demo
+
+Deployed to Vercel at:
+
+`https://mindmup-test-dcgi84l4h-richardhealys-projects.vercel.app`
+
+⚠️ **This URL is currently behind Vercel's Deployment Protection** and redirects to
+an SSO login, so anyone else opening it sees an auth wall rather than the app. Before
+sending it: Vercel dashboard → the `mindmup-test` project → Settings → Deployment
+Protection → set **Vercel Authentication** to *Disabled* → redeploy or just reload.
+Then confirm in a private window that it loads without a login.
+
+## What I'd do with another week
+
+In rough priority order:
+
+1. **Author-controlled presentation.** The strongest thing missing. Let the author
+   mark which branches matter, set an explicit order, or hide branches — the
+   automatic rule is a good default, not a substitute for intent. This is also the
+   question I'd want answered before building much more.
+2. **Stable decks.** Make stop lists independent of viewport size so slide numbers
+   and deep links are shareable, probably by segmenting against a reference viewport
+   and letting the camera adapt separately.
+3. **Progressive reveal within a stop** — children appearing one at a time, for
+   presenters who want to control the beat of a slide.
+4. **Speaker notes on a second screen**, using the `note` content the format already
+   carries.
+5. **Cross-link traversal** as optional "see also" jumps, rather than only drawing
+   the links.
+6. **Component tests.** The four React components have no automated coverage — a
+   deliberate trade for a prototype, since they're thin renderers over tested logic,
+   but the three defects above were all in exactly that layer, which is an argument
+   for jsdom coverage sooner than I'd assumed.
+7. **Real-map scale testing.** 222 nodes is comfortable; users have maps in the
+   thousands. Rendering every node as a div and re-measuring on load will not hold,
+   and would want virtualisation.
+8. **Touch and mobile**, PDF/deck export, and an accessibility pass beyond keyboard
+   navigation.

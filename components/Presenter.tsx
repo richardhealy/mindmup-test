@@ -1,10 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { MapModel, Rect } from '@/lib/mup/types'
+import type { MapModel, MapNode, Rect } from '@/lib/mup/types'
 import { buildFrames } from '@/lib/present/frames'
 import { cameraFor } from '@/lib/present/camera'
-import { unionRects } from '@/lib/present/geometry'
+import { estimateNodeSize, unionRects } from '@/lib/present/geometry'
+import { compactPlacements, type Size } from '@/lib/present/compact'
+import { FRAME_PADDING_PX } from '@/lib/present/constants'
 import { MapCanvas } from './MapCanvas'
 import { Chrome } from './Chrome'
 import { DetailPanel } from './DetailPanel'
@@ -15,6 +17,9 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
   const shell = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState(FALLBACK_VIEWPORT)
   const [index, setIndex] = useState(0)
+  const [sizes, setSizes] = useState<Map<string, Size> | null>(null)
+
+  const onMeasure = useCallback((next: Map<string, Size>) => setSizes(next), [])
 
   useEffect(() => {
     const measure = () => {
@@ -26,24 +31,49 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const [measured, setMeasured] = useState<Map<string, Rect> | null>(null)
-  const onMeasure = useCallback((rects: Map<string, Rect>) => setMeasured(rects), [])
-
   const frames = useMemo(() => buildFrames(model, viewport), [model, viewport])
   const safeIndex = Math.min(index, frames.length - 1)
   const frame = frames[safeIndex]
 
-  // Frame from real laid-out rects once we have them. The estimates in
-  // frames.ts are accurate enough to choose which nodes belong to a stop, but
-  // not accurate enough to aim the camera — wrapped titles are much taller
-  // than a single-line estimate, which would clip the bottom of a frame.
+  // Real laid-out sizes when we have them; estimates until the first measure.
+  const sizeOf = useCallback(
+    (node: MapNode): Size => sizes?.get(node.id) ?? estimateNodeSize(node),
+    [sizes],
+  )
+
+  /*
+   * Shallow frames are the ones that look bad untouched. They show a node and
+   * its immediate children, but those children sit at the extremes of the baked
+   * layout — spread apart because their *subtrees* need the room, not because
+   * the parent-child relationship does. The Critical Thinking root frame spans
+   * 816x4056px for 15 nodes, which fits a 1440x900 viewport at scale 0.18: about
+   * 3.5px of text.
+   *
+   * So those frames get re-laid-out into a compact arrangement that keeps each
+   * child's side and visit order but drops the dead space between them. Subtree
+   * frames are left alone: they already fit legibly, and their true geometry is
+   * worth showing.
+   */
+  const placements = useMemo(() => {
+    if (frame.kind !== 'shallow' || !frame.focusId) return null
+    const focus = model.nodesById.get(frame.focusId)
+    if (!focus) return null
+
+    return compactPlacements(focus, focus.children, sizeOf, {
+      maxColumnHeight: Math.max(320, viewport.height - FRAME_PADDING_PX * 2),
+    })
+  }, [frame, model, sizeOf, viewport.height])
+
   const bounds = useMemo(() => {
-    if (!measured) return frame.bounds
-    const rects = frame.nodeIds
-      .map((id) => measured.get(id))
-      .filter((r): r is Rect => r !== undefined)
+    const rects = frame.nodeIds.flatMap<Rect>((id) => {
+      const node = model.nodesById.get(id)
+      if (!node) return []
+      const at = placements?.get(id) ?? { x: node.x, y: node.y }
+      const size = sizeOf(node)
+      return [{ x: at.x, y: at.y, width: size.width, height: size.height }]
+    })
     return rects.length > 0 ? unionRects(rects) : frame.bounds
-  }, [measured, frame])
+  }, [frame, model, placements, sizeOf])
 
   const camera = cameraFor(bounds, viewport)
   const activeIds = useMemo(() => new Set(frame.nodeIds), [frame])
@@ -97,10 +127,7 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
   }, [frames.length, go, onExit])
 
   const framedNodes = useMemo(
-    () =>
-      frame.nodeIds
-        .map((id) => model.nodesById.get(id))
-        .filter((n): n is NonNullable<typeof n> => n !== undefined),
+    () => frame.nodeIds.flatMap((id) => model.nodesById.get(id) ?? []),
     [frame, model],
   )
 
@@ -117,6 +144,7 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
           activeIds={activeIds}
           onNodeClick={jumpToNode}
           onMeasure={onMeasure}
+          placements={placements}
         />
       </div>
 
