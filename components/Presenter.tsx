@@ -14,7 +14,7 @@ interface Props {
   model: MapModel
   style: AnyStyle
   onExit: () => void
-  onChangeStyle?: (styleId: string, focusId: string | null) => void
+  onChangeStyle?: (styleId: string) => void
 }
 
 /**
@@ -46,6 +46,35 @@ export function Presenter({ model, style, onExit, onChangeStyle }: Props) {
 
   const safeIndex = Math.min(index, steps.length - 1)
   const step = steps[safeIndex]
+
+  /*
+   * Switching style mid-presentation has to preserve *place*, not index — the
+   * two decks have different lengths and different beats, so step 15 of one
+   * means nothing in the other. Land on the same node instead. This is also
+   * the clearest demonstration that the abstraction is real: navigation and
+   * position survive a complete change of visual language.
+   */
+  const pendingFocus = useRef<string | null>(null)
+  const lastStyleId = useRef(style.id)
+
+  const handleStyleChange = useCallback(
+    (id: string) => {
+      // Captured here, in the handler, while the outgoing style's step is still
+      // the current one.
+      pendingFocus.current = step.focusId
+      onChangeStyle?.(id)
+    },
+    [onChangeStyle, step.focusId],
+  )
+
+  useEffect(() => {
+    if (lastStyleId.current === style.id) return
+    lastStyleId.current = style.id
+
+    const focus = pendingFocus.current
+    const match = focus ? steps.findIndex((s) => s.focusId === focus) : -1
+    setIndex(match >= 0 ? match : 0)
+  }, [style.id, steps])
 
   const go = useCallback(
     (delta: number) =>
@@ -126,9 +155,8 @@ export function Presenter({ model, style, onExit, onChangeStyle }: Props) {
         onPrev={() => go(-1)}
         onNext={() => go(1)}
         onExit={onExit}
-        onChangeStyle={
-          onChangeStyle ? (id) => onChangeStyle(id, step.focusId) : undefined
-        }
+        styleId={style.id}
+        onChangeStyle={onChangeStyle ? handleStyleChange : undefined}
       />
     </div>
   )

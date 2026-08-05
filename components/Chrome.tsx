@@ -9,6 +9,7 @@ interface Props {
   total: number
   theme: 'light' | 'dark'
   styleName: string
+  styleId: string
   onPrev: () => void
   onNext: () => void
   onExit: () => void
@@ -42,6 +43,7 @@ export function Chrome({
   total,
   theme,
   styleName,
+  styleId,
   onPrev,
   onNext,
   onExit,
@@ -80,12 +82,11 @@ export function Chrome({
       <div className="absolute right-6 top-6 flex items-center gap-2">
         {onChangeStyle ? (
           <select
-            value=""
-            onChange={(e) => e.target.value && onChangeStyle(e.target.value)}
-            aria-label="Presentation style"
+            value={styleId}
+            onChange={(e) => onChangeStyle(e.target.value)}
+            aria-label={`Presentation style: ${styleName}`}
             className={`cursor-pointer rounded-lg border-0 px-3 py-1.5 text-sm outline-none ${c.pill}`}
           >
-            <option value="">{styleName}</option>
             {STYLES.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
