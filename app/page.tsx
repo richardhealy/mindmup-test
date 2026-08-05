@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react'
 import { parseMup } from '@/lib/mup/parse'
 import { Presenter } from '@/components/Presenter'
-import { STYLES, DEFAULT_STYLE_ID, styleById } from '@/lib/present/styles'
+import { MapExplorer } from '@/components/MapExplorer'
+import { PresentMenu } from '@/components/PresentMenu'
+import { STYLES, styleById } from '@/lib/present/styles'
 import {
   detectTemplateTitles,
   templateNodeIds,
@@ -36,28 +38,36 @@ const SAMPLES = [
   },
 ]
 
+/**
+ * Three screens: choose a map, explore it, present it.
+ *
+ * Presenting is an action taken *from* a map rather than a mode chosen before
+ * seeing one — you open a map, look at it, and then decide to present. That also
+ * puts the choice of style at the moment it means something, next to the map it
+ * applies to.
+ */
 export default function Home() {
   const [selected, setSelected] = useState<string | null>(null)
-  const [styleId, setStyleId] = useState(DEFAULT_STYLE_ID)
-  const [presenting, setPresenting] = useState(false)
+  const [styleId, setStyleId] = useState<string | null>(null)
   const [simplify, setSimplify] = useState(true)
 
+  const sample = SAMPLES.find((s) => s.key === selected)
+
   const parsed = useMemo(() => {
-    const sample = SAMPLES.find((s) => s.key === selected)
     if (!sample) return null
     try {
       return parseMup(sample.raw)
     } catch {
       return null
     }
-  }, [selected])
+  }, [sample])
 
   /*
-   * Some maps are mostly scaffolding. The Critical Thinking map repeats
+   * Some maps are mostly scaffolding: the Critical Thinking map repeats
    * "Example", "Common Misconception", "Why people believe it" and "Discussion
-   * Question" across 107 of its 222 nodes — half the map is a teaching template
-   * rather than ideas. Presented as first-class content it dominates every
-   * slide; lifted out, the map returns to its real size of 115 ideas.
+   * Question" across roughly half its nodes. That is worth lifting out of a
+   * presentation — but not out of the map itself, so the explorer always shows
+   * everything and simplification applies only to the deck.
    */
   const templates = useMemo(
     () => (parsed ? detectTemplateTitles(parsed) : new Set<string>()),
@@ -69,38 +79,74 @@ export default function Home() {
     [parsed, templates],
   )
 
-  const { model, supporting } = useMemo(() => {
+  const { model: presentModel, supporting } = useMemo(() => {
     if (!parsed) return { model: null, supporting: new Map<string, string[][]>() }
     if (!simplify) return { model: parsed, supporting: new Map<string, string[][]>() }
     return pruneTemplates(parsed, templateNodeIds(parsed, templates))
   }, [parsed, templates, simplify])
 
-  // Step counts differ enormously between styles, so show them before choosing
-  // rather than letting someone discover a 335-step deck by walking into it.
   const stepCounts = useMemo(() => {
-    if (!model) return new Map<string, number>()
+    if (!presentModel) return new Map<string, number>()
     const ctx = { viewport: REFERENCE_LANDSCAPE, sizeOf: estimateNodeSize }
     return new Map(
       STYLES.map((s) => {
         try {
-          return [s.id, s.buildSteps(model, ctx).length] as const
+          return [s.id, s.buildSteps(presentModel, ctx).length] as const
         } catch {
           return [s.id, 0] as const
         }
       }),
     )
-  }, [model])
+  }, [presentModel])
 
-  const style = styleById(styleId)
+  const style = styleId ? styleById(styleId) : null
 
-  if (presenting && model && style) {
+  if (style && presentModel) {
     return (
       <Presenter
-        model={model}
+        model={presentModel}
         style={style}
         supporting={supporting}
-        onExit={() => setPresenting(false)}
+        onExit={() => setStyleId(null)}
         onChangeStyle={(id) => setStyleId(id)}
+      />
+    )
+  }
+
+  if (parsed) {
+    return (
+      <MapExplorer
+        model={parsed}
+        header={
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-4 p-4 sm:p-6">
+            <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-3">
+              <button
+                onClick={() => setSelected(null)}
+                className="shrink-0 rounded-lg px-2 py-1.5 text-sm text-stone-600 hover:bg-black/5"
+              >
+                ← Maps
+              </button>
+              <span className="truncate text-sm font-medium text-stone-900">
+                {parsed.title}
+              </span>
+            </div>
+            <div className="pointer-events-auto shrink-0">
+              <PresentMenu
+                stepCounts={stepCounts}
+                simplify={simplify}
+                simplifyLabel={
+                  demotedCount > 0
+                    ? `Simplify repeated detail — this map repeats ${[...templates]
+                        .slice(0, 2)
+                        .join(', ')} and others across ${demotedCount} nodes. Shown as supporting detail instead.`
+                    : null
+                }
+                onSimplifyChange={setSimplify}
+                onPresent={(id) => setStyleId(id)}
+              />
+            </div>
+          </div>
+        }
       />
     )
   }
@@ -110,97 +156,29 @@ export default function Home() {
       <div>
         <h1 className="text-2xl font-medium text-stone-900">MindMup Present Mode</h1>
         <p className="mt-2 text-stone-600">
-          Pick a map, then a presentation style. Arrow keys or space to advance,
-          Escape to exit.
+          Open a map to explore it, then present it in whichever style suits.
         </p>
-        {selected && !model ? (
+        {selected && !parsed ? (
           <p className="mt-3 text-sm text-red-600">That map could not be parsed.</p>
         ) : null}
       </div>
 
-      <section>
-        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-stone-500">
-          Map
-        </h2>
-        <ul className="flex flex-col gap-2">
-          {SAMPLES.map((sample) => (
-            <li key={sample.key}>
-              <button
-                onClick={() => setSelected(sample.key)}
-                aria-pressed={selected === sample.key}
-                className={`w-full rounded-xl border px-5 py-4 text-left transition ${
-                  selected === sample.key
-                    ? 'border-stone-900 bg-stone-50'
-                    : 'border-stone-200 bg-white hover:border-stone-400'
-                }`}
-              >
-                <span className="block font-medium text-stone-900">{sample.label}</span>
-                <span className="block text-sm text-stone-500">{sample.hint}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xs font-medium uppercase tracking-wide text-stone-500">
-          Style
-        </h2>
-        <ul className="flex flex-col gap-2">
-          {STYLES.map((s) => (
-            <li key={s.id}>
-              <button
-                onClick={() => setStyleId(s.id)}
-                aria-pressed={styleId === s.id}
-                className={`w-full rounded-xl border px-5 py-4 text-left transition ${
-                  styleId === s.id
-                    ? 'border-stone-900 bg-stone-50'
-                    : 'border-stone-200 bg-white hover:border-stone-400'
-                }`}
-              >
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium text-stone-900">{s.name}</span>
-                  {model ? (
-                    <span className="shrink-0 text-sm tabular-nums text-stone-500">
-                      {stepCounts.get(s.id)} steps
-                    </span>
-                  ) : null}
-                </span>
-                <span className="mt-1 block text-sm text-stone-500">{s.description}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {demotedCount > 0 ? (
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 px-5 py-4">
-          <input
-            type="checkbox"
-            checked={simplify}
-            onChange={(e) => setSimplify(e.target.checked)}
-            className="mt-1"
-          />
-          <span>
-            <span className="block font-medium text-stone-900">
-              Simplify repeated detail
-            </span>
-            <span className="mt-1 block text-sm text-stone-500">
-              This map repeats {[...templates].join(', ')} across {demotedCount} of its{' '}
-              {parsed?.nodesById.size} nodes. Showing them as supporting detail rather
-              than as points leaves {(parsed?.nodesById.size ?? 0) - demotedCount} ideas.
-            </span>
-          </span>
-        </label>
-      ) : null}
-
-      <button
-        onClick={() => setPresenting(true)}
-        disabled={!model}
-        className="rounded-xl bg-stone-900 px-5 py-3 font-medium text-white transition hover:bg-stone-700 disabled:opacity-30"
-      >
-        {model ? 'Present' : 'Choose a map to begin'}
-      </button>
+      <ul className="flex flex-col gap-3">
+        {SAMPLES.map((s) => (
+          <li key={s.key}>
+            <button
+              onClick={() => {
+                setStyleId(null)
+                setSelected(s.key)
+              }}
+              className="w-full rounded-xl border border-stone-200 bg-white px-5 py-4 text-left transition hover:border-stone-400"
+            >
+              <span className="block font-medium text-stone-900">{s.label}</span>
+              <span className="block text-sm text-stone-500">{s.hint}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </main>
   )
 }
