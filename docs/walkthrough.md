@@ -105,6 +105,54 @@ together: at most 3 levels below the focus, and at most 14 nodes.
 Only the dense map pays, and it pays in stops rather than in comprehension. That
 is the trade, stated plainly: 23 more stops, or a slide with 21 nodes on it.
 
+### Key decision 6: half of a large map may not be content
+
+The most useful thing I did for large maps was not a rendering change. It was
+counting.
+
+The Critical Thinking map presents as 222 ideas. **62% of its nodes carry a title
+used more than once**, and four labels account for 107 of them:
+
+| Label | Occurrences |
+|---|---|
+| Example | 39 |
+| Common Misconception | 27 |
+| Why people believe it | 27 |
+| Discussion Question | 17 |
+
+89 of its 107 leaves have a repeated title. It is not a 222-idea map; it is ~115
+ideas with a teaching template stamped across them. The SaaS map, by contrast, is
+7% repeated — so this is a *shape* (course and curriculum maps), not a universal
+truth, which is exactly why it has to be detected rather than assumed.
+
+Presented as first-class content, that scaffolding generates its own stops and
+competes for space on every slide. Lifted out and shown as supporting detail
+beside the slide, the map returns to its real size:
+
+| | Nodes | Guided | Cinematic |
+|---|---|---|---|
+| Critical Thinking | 222 → **115** | 58 → **34** | 336 → **157** |
+| Launching a SaaS Product | 101 → 101 | 11 → 11 | 134 → 134 |
+| Personal Productivity | 30 → 30 | 8 → 8 | 36 → 36 |
+
+Two decisions inside this are worth calling out.
+
+**The depth test is per node, not per title.** Every scaffold label in this map
+has one or two occurrences where the author hung real content underneath — "Why
+people believe it" is a leaf 26 times, and once has an entire sub-branch below
+it. My first version disqualified a whole label if *any* occurrence was deep,
+which threw away 26 genuine scaffold nodes to protect one exception. Judging each
+node on its own depth keeps both answers right, and the 26/1 split is asserted in
+a test.
+
+**The model is pruned once rather than filtered everywhere.** Teaching
+segmentation, geometry, the camera and the canvas each to skip a set of ids would
+have meant four places that must agree about what is hidden. Pruning produces a
+smaller map and everything downstream is unchanged.
+
+It stays a heuristic, so it is a labelled toggle rather than silent behaviour,
+and the picker states plainly what it found and what it would remove.
+
 ### The breadcrumb truncated the wrong end
 
 At phone width the path rendered as `Deduct… / Commo…` — which throws away the
