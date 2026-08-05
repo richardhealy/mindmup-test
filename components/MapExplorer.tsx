@@ -167,7 +167,7 @@ export function MapExplorer({
   )
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#F7F7F8]">
+    <div className="relative h-screen w-screen overflow-hidden bg-canvas">
       {header}
 
       <div

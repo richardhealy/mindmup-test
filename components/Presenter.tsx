@@ -143,7 +143,7 @@ export function Presenter({ model, style, supporting, onExit, onChangeStyle }: P
     <div
       ref={shell}
       className={`relative h-screen w-screen overflow-hidden ${
-        dark ? 'bg-black' : 'bg-[#F7F7F8]'
+        dark ? 'bg-black' : 'bg-canvas'
       }`}
     >
       <Stage

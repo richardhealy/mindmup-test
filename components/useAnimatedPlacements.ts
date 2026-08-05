@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { Placement } from '@/lib/present/compact'
+import { MOTION_MS } from '@/lib/ui/motion'
 
 /** Matches the `ease-out` used elsewhere in the presenter. */
 function easeOutCubic(t: number): number {
@@ -23,7 +24,7 @@ function easeOutCubic(t: number): number {
 export function useAnimatedPlacements(
   target: Map<string, Placement> | null,
   fallback: (id: string) => Placement,
-  duration = 700,
+  duration = MOTION_MS,
 ): Map<string, Placement> | null {
   const [current, setCurrent] = useState<Map<string, Placement> | null>(target)
   const currentRef = useRef<Map<string, Placement> | null>(target)

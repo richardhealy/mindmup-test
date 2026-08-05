@@ -118,7 +118,7 @@ export function MapCanvas({
             <line
               key={`${edge.from}->${edge.to}`}
               {...coords}
-              stroke={lit ? '#2C2E33' : '#D4D6DB'}
+              stroke={lit ? 'var(--color-ink)' : 'var(--color-edge)'}
               strokeWidth={lit ? 2 : 1}
               opacity={visible ? 1 : 0}
               style={{ transition: 'opacity 700ms ease-out' }}
@@ -133,7 +133,7 @@ export function MapCanvas({
             <line
               key={`x:${link.fromId}->${link.toId}`}
               {...coords}
-              stroke="#9AA0AA"
+              stroke="var(--color-crosslink)"
               strokeWidth={1.5}
               strokeDasharray="6 6"
               opacity={visible ? 1 : 0}
@@ -211,8 +211,8 @@ function MapNodeViewImpl({
     node.kind === 'sticky'
       ? 'bg-amber-100 text-stone-800 shadow-md'
       : isRoot
-        ? 'bg-[#2C2E33] text-white shadow-md'
-        : 'bg-white text-[#2C2E33] shadow-sm'
+        ? 'bg-ink text-white shadow-md'
+        : 'bg-white text-ink shadow-sm'
 
   const opacity = hidden ? 'opacity-0' : active ? 'opacity-100' : 'opacity-15'
 

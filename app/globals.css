@@ -13,6 +13,25 @@
 }
 
 /*
+ * The map's own palette. Here rather than in TypeScript because Tailwind scans
+ * source text for class names — `bg-[${INK}]` generates nothing — so a JS
+ * constant could reach the SVG stroke props but not the classes, leaving each
+ * colour defined twice. `@theme` reaches both: it generates bg-ink/text-ink/
+ * stroke-edge and exposes var(--color-ink) for anything that needs the value.
+ *
+ * Colours only. Tailwind has no --duration-* namespace — duration-700 is a
+ * bare-number utility, not a token lookup — so the motion constant that has to
+ * match the JS interpolation lives in lib/ui/motion.ts instead.
+ */
+@theme {
+  --color-ink: #2c2e33; /* root node fill, node text, lit connectors, progress bar */
+  --color-edge: #d4d6db; /* unlit connectors */
+  --color-crosslink: #9aa0aa; /* the dashed non-hierarchical links */
+  --color-canvas: #f7f7f8; /* explorer and presenter shell */
+  --color-paper: #fbfbfa; /* the chapters reading surface */
+}
+
+/*
  * Deliberately light-only: this surface mirrors the map's own light theme, and
  * the node colours are baked into the .mup theme. An automatic dark mode would
  * fight them rather than help.

@@ -19,7 +19,7 @@ interface Props {
 const PALETTE = {
   light: {
     track: 'bg-black/10',
-    bar: 'bg-[#2C2E33]',
+    bar: 'bg-ink',
     muted: 'text-stone-600',
     strong: 'text-stone-900',
     divider: 'text-stone-400',

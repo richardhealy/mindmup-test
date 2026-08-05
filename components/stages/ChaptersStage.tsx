@@ -73,7 +73,7 @@ export function ChaptersStage({ model, step }: StageProps<ChapterStep>) {
 
 function Surface({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-[#FBFBFA]">
+    <div className="absolute inset-0 overflow-y-auto bg-paper">
       <div className="mx-auto max-w-2xl px-6 pb-32 pt-20 sm:px-10 sm:pt-24">
         <div className="cine-enter">{children}</div>
       </div>

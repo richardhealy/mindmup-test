@@ -13,6 +13,7 @@ import {
   type Size,
 } from '@/lib/present/compact'
 import { PORTRAIT_MAX_ASPECT } from '@/lib/present/constants'
+import { EASE_OUT_CUBIC, MOTION_MS } from '@/lib/ui/motion'
 import { MapCanvas } from '../MapCanvas'
 
 /**
@@ -89,7 +90,7 @@ export function MapCameraStage({
         transform: `translate(${camera.tx}px, ${camera.ty}px) scale(${camera.scale})`,
         // easeOutCubic, matching useAnimatedPlacements exactly — otherwise the
         // camera and the nodes drift against each other in flight.
-        transition: 'transform 700ms cubic-bezier(0.33, 1, 0.68, 1)',
+        transition: `transform ${MOTION_MS}ms ${EASE_OUT_CUBIC}`,
       }}
     >
       <MapCanvas
