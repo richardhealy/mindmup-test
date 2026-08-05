@@ -248,7 +248,7 @@ function Brace({ height }: { height: number }) {
       viewBox={`0 0 ${w} ${h}`}
       fill="none"
       className="shrink-0"
-      aria-hidden
+      aria-hidden="true"
     >
       <path
         d={d}

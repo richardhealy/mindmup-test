@@ -221,6 +221,7 @@ export function MapExplorer({
 
       <div className="pointer-events-auto absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/90 px-2 py-1.5 text-sm shadow-lg backdrop-blur">
         <button
+          type="button"
           onClick={() => zoomAbout(1 / 1.2, viewport.width / 2, viewport.height / 2)}
           aria-label="Zoom out"
           className="rounded-full px-3 py-1 text-lg hover:bg-black/5"
@@ -228,12 +229,14 @@ export function MapExplorer({
           −
         </button>
         <button
+          type="button"
           onClick={() => setUserView(null)}
           className="rounded-full px-3 py-1 text-stone-600 hover:bg-black/5"
         >
           Fit
         </button>
         <button
+          type="button"
           onClick={() => zoomAbout(1.2, viewport.width / 2, viewport.height / 2)}
           aria-label="Zoom in"
           className="rounded-full px-3 py-1 text-lg hover:bg-black/5"

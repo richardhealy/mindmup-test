@@ -47,6 +47,7 @@ export function PresentMenu({
   return (
     <div ref={root} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -66,6 +67,7 @@ export function PresentMenu({
             {STYLES.map((style) => (
               <li key={style.id}>
                 <button
+                  type="button"
                   role="menuitem"
                   onClick={() => {
                     setOpen(false)
@@ -108,7 +110,13 @@ export function PresentMenu({
 
 function PlayIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 12 12" fill="currentColor" aria-hidden>
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 12 12"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <path d="M2.5 1.4a.6.6 0 0 1 .92-.5l6.2 4.1a.6.6 0 0 1 0 1l-6.2 4.1a.6.6 0 0 1-.92-.5V1.4Z" />
     </svg>
   )
@@ -126,7 +134,7 @@ function ChevronIcon({ open }: { open: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       className={`transition-transform ${open ? 'rotate-180' : ''}`}
-      aria-hidden
+      aria-hidden="true"
     >
       <path d="M2.5 4.5 6 8l3.5-3.5" />
     </svg>

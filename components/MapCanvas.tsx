@@ -104,7 +104,11 @@ export function MapCanvas({
 
   return (
     <div className="relative">
-      <svg className="pointer-events-none absolute left-0 top-0 overflow-visible">
+      {/* Decorative: the connectors picture a structure the node titles already carry. */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 overflow-visible"
+      >
         {edges.map((edge) => {
           const l = line(edge.from, edge.to)
           if (!l) return null
@@ -215,10 +219,14 @@ function MapNodeViewImpl({
   // Only opacity transitions on this element: position is driven per-frame by
   // useAnimatedPlacements, and a CSS transform transition would fight it.
   return (
-    <div
+    <button
+      type="button"
       ref={register}
       onClick={() => (hidden ? undefined : onClick?.(node.id))}
-      className={`absolute rounded-xl px-4 py-3 transition-opacity duration-700 ease-out ${palette} ${opacity} ${
+      // A node hidden in a compacted frame must not be reachable by tab while
+      // it is invisible.
+      tabIndex={hidden ? -1 : 0}
+      className={`absolute rounded-xl px-4 py-3 text-left transition-opacity duration-700 ease-out ${palette} ${opacity} ${
         hidden ? 'pointer-events-none' : 'cursor-pointer'
       }`}
       style={{
@@ -241,6 +249,6 @@ function MapNodeViewImpl({
       {node.note || node.attachmentName ? (
         <span className="ml-1.5 align-super text-xs opacity-50">●</span>
       ) : null}
-    </div>
+    </button>
   )
 }

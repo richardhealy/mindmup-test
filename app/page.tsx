@@ -121,6 +121,7 @@ export default function Home() {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-4 p-4 sm:p-6">
             <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-3">
               <button
+                type="button"
                 onClick={() => setSelected(null)}
                 className="shrink-0 rounded-lg px-2 py-1.5 text-sm text-stone-600 hover:bg-black/5"
               >
@@ -169,6 +170,7 @@ export default function Home() {
         {SAMPLES.map((s) => (
           <li key={s.key}>
             <button
+              type="button"
               onClick={() => {
                 setStyleId(null)
                 setSelected(s.key)

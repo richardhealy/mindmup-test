@@ -85,6 +85,7 @@ export function DetailPanel({
     <>
       {/* Narrow: a tab, until asked. */}
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className={`absolute bottom-24 right-4 rounded-full px-3 py-1.5 text-xs shadow-lg backdrop-blur sm:hidden ${c.tab}`}
@@ -125,7 +126,9 @@ export function DetailPanel({
                 <li key={entry.id}>
                   <span className={c.label}>{entry.title}:</span>{' '}
                   {entry.trails.map((trail, i) => (
-                    <span key={i}>
+                    // Keyed by content: dedupe() above has already removed exact
+                    // repeats, and trails reorder when the map changes.
+                    <span key={trail.join('/')}>
                       {i > 0 ? <span className={c.label}> · </span> : null}
                       {trail.join(' → ')}
                     </span>

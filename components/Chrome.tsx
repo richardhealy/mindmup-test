@@ -111,6 +111,7 @@ export function Chrome({
             </select>
           ) : null}
           <button
+            type="button"
             onClick={onExit}
             className={`rounded-lg px-2 py-1.5 text-sm sm:px-3 ${c.muted} ${c.hover}`}
           >
@@ -123,6 +124,7 @@ export function Chrome({
         className={`absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-full px-3 py-2 shadow-lg backdrop-blur ${c.pill}`}
       >
         <button
+          type="button"
           onClick={onPrev}
           disabled={index === 0}
           aria-label="Previous"
@@ -134,6 +136,7 @@ export function Chrome({
           {index + 1} / {total}
         </span>
         <button
+          type="button"
           onClick={onNext}
           disabled={index === total - 1}
           aria-label="Next"
