@@ -77,6 +77,43 @@ deeper than 4, because its deep chains are geometrically *small* and fold into s
 frames. A per-internal-node rule would have produced 115 stops; a depth-driven rule
 would have nested ten levels deep.
 
+### Readable is not the same as presentable
+
+The rule as stated above asks one question — can you read it? — and that turned
+out not to be enough. The Cognitive Biases subtree renders at 14.5px, comfortably
+legible, so all **21 of its nodes across four levels** folded into a single stop.
+It is a wall, not a beat: an audience cannot follow it and a presenter has
+nothing to say about it as a unit.
+
+Both obvious fixes are wrong on their own, and the sample maps show why:
+
+- **Capping nodes** shatters the SaaS map from 11 stops into 32, because a parent
+  with thirteen leaf children is *one* idea — a list — not thirteen.
+- **Capping levels** at two takes map 3 to 104 stops with a median of 2 nodes
+  each, because that map is full of `topic → subtopic → misconception → why`
+  chains that each collapse into a scatter of tiny slides.
+
+A slide is too much when it is **both deep and large**, so both limits apply
+together: at most 3 levels below the focus, and at most 14 nodes.
+
+| Map | Stops before | Stops after | Densest before | Densest after |
+|---|---|---|---|---|
+| Personal Productivity | 8 | 8 | 7 | 7 |
+| Launching a SaaS Product | 11 | 11 | 14 | 14 |
+| Critical Thinking | 35 | 58 | 24 | 15 |
+
+Only the dense map pays, and it pays in stops rather than in comprehension. That
+is the trade, stated plainly: 23 more stops, or a slide with 21 nodes on it.
+
+### The breadcrumb truncated the wrong end
+
+At phone width the path rendered as `Deduct… / Commo…` — which throws away the
+answer to "where am I" and keeps the context. The current node is the answer, so
+it is now the one thing that never truncates: ancestors give up their width first
+(a much higher `flex-shrink`) and collapse to a single ellipsis below `sm`. The
+top bar is also one flex row rather than two absolutely-positioned blocks, so the
+path and the controls cannot overlap however long the titles run.
+
 One consequence worth naming: **stop count depends on the viewport.** The same map in
 a small window produces more stops (map 3 gives 52 at 809×851). That is the rule
 behaving correctly rather than a bug — a smaller screen genuinely can't show as much

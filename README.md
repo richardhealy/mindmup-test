@@ -35,7 +35,7 @@ the slide number.
 
 | Style | What it is | Steps (map 3) |
 |---|---|---|
-| **Guided map** | The real map stays on screen; each step is a camera move over it. | 35 |
+| **Guided map** | The real map stays on screen; each step is a camera move over it. | 58 |
 | **Cinematic** | One idea at a time on black; branches introduced, then revealed point by point. | 336 |
 
 Adding a style means writing a step builder and a `Stage` component and adding it
