@@ -83,6 +83,54 @@ behaving correctly rather than a bug — a smaller screen genuinely can't show a
 legibly — but it does mean the deck is not a fixed artifact, which would matter if
 you ever wanted stable slide numbers or shareable deep links.
 
+## Key decision 3: compacting the branch-overview slides
+
+The legibility rule produces two kinds of stop: **subtree** stops, where a whole
+subtree fits at a readable size, and **shallow** stops, where it doesn't, so we show
+the node plus its immediate children and descend into each child afterwards.
+
+The subtree stops looked good immediately. The shallow ones looked terrible, and this
+turned out to be the most interesting problem in the task.
+
+The reason: in the baked layout, siblings are spread far apart because *their
+subtrees* need the room — not because the parent-child relationship does. So a frame
+containing a node and its 14 children has an enormous bounding box holding 15 nodes.
+Concretely, the Critical Thinking root frame spans **816 × 4056px**. Fitted to a
+1440 × 900 viewport that is scale 0.18 — about **3.5px of text**. Fit it and the
+content is marooned in empty space; zoom in and you only see two or three children.
+Either way the "here are the branches" slide — the most important slide in the
+presentation — is unusable.
+
+The camera can't fix this, because the problem isn't the zoom, it's the geometry. So
+shallow frames get **re-laid-out**: children stack in a column beside the focus at a
+constant spacing, wrapping into further columns if one would grow taller than the
+viewport.
+
+What that preserves is the part of the shape that carries meaning: which **side** of
+the map each child is on, and the **order** the presentation visits them in. What it
+discards is the absolute distances, which mean nothing at this zoom. The slide still
+reads as the same branch of the same map; it just no longer has 3000px of nothing in
+it. Nodes animate into place over 700ms, so it reads as the map gathering the branch
+for you rather than as a different diagram.
+
+| Frame | Before | After | Height | Fitted text |
+|---|---|---|---|---|
+| Critical Thinking root (14 children) | 816×4056 | 903×590 | 6.9× shorter | 3.5px → 25px |
+| SaaS root (5 children) | 641×2351 | 648×282 | 8.3× shorter | — |
+| Productivity root (6 children) | 463×1585 | 480×436 | 3.6× shorter | — |
+
+Width barely moves in all three cases, which is the shape being preserved rather than
+squashed. There is a test asserting the Critical Thinking root frame is *below* the
+readability threshold before compaction and *above* it after — the complaint encoded
+as a regression test.
+
+One consequence I accepted: on a compacted frame, out-of-frame nodes are hidden
+rather than dimmed, because once children have moved their descendants' true
+positions no longer relate to what's on screen and the long connectors read as
+broken. That costs the "surrounding map" context layer on those specific slides;
+the breadcrumb and counter still carry position, and subtree frames — 20 of the 26
+on map 3 — keep the dimmed context.
+
 ## Smaller decisions
 
 - **Reading order:** right-side children by ascending rank, then left-side by
