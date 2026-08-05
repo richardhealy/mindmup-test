@@ -14,10 +14,14 @@ npm install
 npm run dev
 ```
 
-Then pick one of the three bundled sample maps.
+Pick a map, explore it, then present it.
 
-**Controls:** `→` / `↓` / `Space` next · `←` / `↑` previous · `Home` / `End` first
-and last · `Esc` exit · **click any node** to jump to its stop.
+- **Picker** — the three bundled sample maps.
+- **Map** — drag to pan, scroll or pinch to zoom, click a node to centre it.
+  `+` / `-` zoom, `0` fits. **Present** in the toolbar chooses a style.
+- **Presentation** — `→` / `↓` / `Space` next · `←` / `↑` previous · `Home` /
+  `End` first and last · `Esc` back to the map · **click any node** to jump to
+  its stop.
 
 ## Verifying it
 
