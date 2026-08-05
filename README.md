@@ -4,8 +4,7 @@ Presents a MindMup `.mup` mind map as a slide-style presentation. Each slide is 
 **camera position over the real map** rather than an abstract text slide: the map
 stays on screen, the current branch is framed and lit, everything else dims.
 
-**Live demo:** _see note in [docs/walkthrough.md](docs/walkthrough.md#hosted-demo) — Deployment Protection must be
-turned off before the URL is publicly reachable._
+**Live demo:** <https://mindmup-test.vercel.app>
 
 ## Running it
 

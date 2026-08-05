@@ -513,15 +513,12 @@ arrived correct on the first run and needed no tuning.
 
 ## Hosted demo
 
-Deployed to Vercel at:
+<https://mindmup-test.vercel.app>
 
-`https://mindmup-test-dcgi84l4h-richardhealys-projects.vercel.app`
-
-⚠️ **This URL is currently behind Vercel's Deployment Protection** and redirects to
-an SSO login, so anyone else opening it sees an auth wall rather than the app. Before
-sending it: Vercel dashboard → the `mindmup-test` project → Settings → Deployment
-Protection → set **Vercel Authentication** to *Disabled* → redeploy or just reload.
-Then confirm in a private window that it loads without a login.
+Publicly reachable, no login. Note that the per-deployment URLs Vercel prints
+(`mindmup-test-<hash>-…vercel.app`) *are* behind Deployment Protection and
+redirect to an SSO login — the project's stable production domain above is the
+one to share.
 
 ## What I'd do with another week
 
