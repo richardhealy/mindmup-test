@@ -6,11 +6,13 @@ import type { Size } from '@/lib/present/compact'
 import { cameraFor, type Camera } from '@/lib/present/camera'
 import { estimateNodeSize, subtreeNodes, unionRects } from '@/lib/present/geometry'
 import { MAX_SCALE } from '@/lib/present/constants'
-import { gridSpacing } from '@/lib/present/grid'
 import { MapCanvas } from './MapCanvas'
 
 const MIN_SCALE = 0.05
 const FALLBACK_VIEWPORT = { width: 1440, height: 900 }
+
+/** Dot grid spacing, in screen pixels. Fixed — see the note where it is used. */
+const GRID_PX = 26
 
 /**
  * The map itself, free to explore: scroll or pinch to zoom, drag to pan.
@@ -68,7 +70,6 @@ export function MapExplorer({
   )
 
   const view = userView ?? fitted
-  const gridStep = gridSpacing(view.scale) * view.scale
 
   const zoomAbout = useCallback(
     (factor: number, originX: number, originY: number) => {
@@ -177,16 +178,18 @@ export function MapExplorer({
         className="absolute inset-0 cursor-grab overflow-hidden overscroll-none touch-none active:cursor-grabbing"
         style={{
           /*
-           * The dot grid is painted on the viewport, not on the transformed
-           * layer, so it costs nothing however large the map is. Panning moves
-           * its origin and zooming changes its spacing, so it travels with the
-           * map — while `gridSpacing` keeps the on-screen gap readable at every
-           * zoom instead of dissolving at fit scale.
+           * The grid is fixed in screen space — it does not pan or scale with
+           * the map.
+           *
+           * Tying it to the transform was the wrong call: spacing had to step by
+           * powers of two to stay readable across the zoom range, and every step
+           * resized the dots and shifted their phase at once, so zooming made
+           * the background crawl. A background should be the thing that holds
+           * still while the content moves over it.
            */
           backgroundImage:
-            'radial-gradient(circle, rgba(28, 25, 23, 0.16) 1px, transparent 1px)',
-          backgroundSize: `${gridStep}px ${gridStep}px`,
-          backgroundPosition: `${view.tx}px ${view.ty}px`,
+            'radial-gradient(circle, rgba(28, 25, 23, 0.15) 1px, transparent 1px)',
+          backgroundSize: `${GRID_PX}px ${GRID_PX}px`,
         }}
       >
         <div
