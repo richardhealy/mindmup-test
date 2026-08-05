@@ -7,6 +7,14 @@ export const BASE_FONT_PX = 19
 /** Safety net against pathological geometry producing endless recursion. */
 export const MAX_FRAME_DEPTH = 6
 
+/**
+ * Presentability limits, applied together. Legibility and presentability are
+ * different tests — see `FrameOptions.maxDepthBelow` for why neither of these
+ * works on its own.
+ */
+export const MAX_DEPTH_BELOW_FOCUS = 3
+export const MAX_FRAME_NODES = 14
+
 /** Never zoom in past this, or small subtrees look absurdly magnified. */
 export const MAX_SCALE = 1.6
 

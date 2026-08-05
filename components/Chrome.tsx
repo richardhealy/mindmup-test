@@ -52,6 +52,11 @@ export function Chrome({
   const c = PALETTE[theme]
   const progress = total > 1 ? (index / (total - 1)) * 100 : 100
 
+  // A step with no path (a title or whole-map beat) is described by its label.
+  const segments = step.path.length > 0 ? step.path : [step.label]
+  const ancestors = segments.slice(0, -1)
+  const current = segments[segments.length - 1]
+
   return (
     <>
       <div className={`absolute left-0 top-0 h-1 w-full ${c.track}`}>
@@ -62,67 +67,56 @@ export function Chrome({
       </div>
 
       {/*
-        In a tree, "where am I" is a path, not an index. There is no room for a
-        four-level path on a phone, so narrow viewports keep the tail — the
-        levels nearest where you are — with a leading ellipsis marking what was
-        dropped, rather than wrapping into the style control.
+        In a tree, "where am I" is a path, not an index — but only the last
+        segment actually answers the question. Truncating *that* to "Commo…",
+        as the first version did, threw away the answer and kept the context.
+        So ancestors give up their width first (a much higher flex-shrink), and
+        below `sm` they collapse to a single ellipsis. The top bar is one flex
+        row rather than two absolutely-positioned blocks, so the path and the
+        controls cannot overlap however long the titles get.
       */}
-      <div
-        className={`absolute left-4 top-5 text-sm sm:left-6 sm:top-6 ${c.muted}`}
-        style={{ maxWidth: 'calc(100% - 13rem)' }}
-      >
-        {step.path.length === 0 ? (
-          <span className={`truncate font-medium ${c.strong}`}>{step.label}</span>
-        ) : (
-          <nav className="flex items-center gap-2 overflow-hidden">
-            {step.path.length > 2 ? (
-              <span className={`shrink-0 ${c.divider} sm:hidden`}>…</span>
-            ) : null}
-            {step.path.map((title, i) => {
-              const last = i === step.path.length - 1
-              // Everything but the last two levels is hidden on small screens.
-              const hideOnMobile = i < step.path.length - 2
-              return (
-                <span
-                  key={`${title}-${i}`}
-                  className={`flex min-w-0 items-center gap-2 ${
-                    hideOnMobile ? 'hidden sm:flex' : ''
-                  }`}
-                >
-                  {i > 0 ? <span className={`shrink-0 ${c.divider}`}>/</span> : null}
-                  <span
-                    className={`truncate ${last ? `font-medium ${c.strong}` : ''}`}
-                  >
-                    {title}
-                  </span>
-                </span>
-              )
-            })}
-          </nav>
-        )}
-      </div>
-
-      <div className="absolute right-4 top-5 flex items-center gap-1 sm:right-6 sm:top-6 sm:gap-2">
-        {onChangeStyle ? (
-          <select
-            value={styleId}
-            onChange={(e) => onChangeStyle(e.target.value)}
-            aria-label={`Presentation style: ${styleName}`}
-            className={`cursor-pointer rounded-lg border-0 px-3 py-1.5 text-sm outline-none ${c.pill}`}
-          >
-            {STYLES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <button
-          onClick={onExit}
-          className={`rounded-lg px-3 py-1.5 text-sm ${c.muted} ${c.hover}`}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start gap-4 p-4 sm:p-6">
+        <nav
+          className={`flex min-w-0 flex-1 items-center gap-2 pt-1.5 text-sm ${c.muted}`}
+          aria-label="Location in map"
         >
-          Exit
-        </button>
+          {ancestors.length > 0 ? (
+            <>
+              <span
+                className="hidden min-w-0 truncate sm:inline"
+                style={{ flexShrink: 100 }}
+              >
+                {ancestors.join(' / ')}
+              </span>
+              <span className={`shrink-0 sm:hidden ${c.divider}`}>…</span>
+              <span className={`shrink-0 ${c.divider}`}>/</span>
+            </>
+          ) : null}
+          <span className={`min-w-0 truncate font-medium ${c.strong}`}>{current}</span>
+        </nav>
+
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          {onChangeStyle ? (
+            <select
+              value={styleId}
+              onChange={(e) => onChangeStyle(e.target.value)}
+              aria-label={`Presentation style: ${styleName}`}
+              className={`cursor-pointer rounded-lg border-0 px-2 py-1.5 text-sm outline-none sm:px-3 ${c.pill}`}
+            >
+              {STYLES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <button
+            onClick={onExit}
+            className={`rounded-lg px-2 py-1.5 text-sm sm:px-3 ${c.muted} ${c.hover}`}
+          >
+            Exit
+          </button>
+        </div>
       </div>
 
       <div

@@ -1,5 +1,10 @@
 import type { MapModel, MapNode, Rect } from '../mup/types'
-import { MAX_FRAME_DEPTH, MIN_READABLE_PX } from './constants'
+import {
+  MAX_DEPTH_BELOW_FOCUS,
+  MAX_FRAME_DEPTH,
+  MAX_FRAME_NODES,
+  MIN_READABLE_PX,
+} from './constants'
 import { boundsOfNodes, subtreeBounds, subtreeNodes } from './geometry'
 import { effectiveFontPx, type Viewport } from './camera'
 
@@ -21,6 +26,12 @@ function isReadable(bounds: Rect, viewport: Viewport): boolean {
   return effectiveFontPx(bounds, viewport) >= MIN_READABLE_PX
 }
 
+/** Levels of descendants beneath `node`. A leaf is 0, a parent of leaves is 1. */
+function depthBelow(node: MapNode): number {
+  if (node.children.length === 0) return 0
+  return 1 + Math.max(...node.children.map(depthBelow))
+}
+
 export interface FrameOptions {
   /**
    * How big a subtree will actually be *once rendered*. Defaults to its true
@@ -30,6 +41,29 @@ export interface FrameOptions {
    * the deck into hundreds of stops.
    */
   measureSubtree?: (node: MapNode) => Rect
+
+  /**
+   * How many levels below its focus a single stop may show.
+   *
+   * Legibility alone turned out not to be enough. The Cognitive Biases subtree
+   * renders at 14.5px — comfortably readable — so the readability rule folded
+   * all 21 of its nodes into one stop, which is a wall rather than a beat.
+   * Readable and presentable are different questions.
+   *
+   * Neither measure works alone. Capping *nodes* alone shatters the SaaS map
+   * from 11 stops into 32, because a parent with thirteen leaf children is one
+   * idea — a list — not thirteen. Capping *levels* alone at 2 takes the
+   * Critical Thinking map to 104 stops with a median of 2 nodes each, because
+   * that map is full of `topic → subtopic → misconception → why` chains that
+   * each collapse into a scatter of tiny slides.
+   *
+   * A slide is too much when it is *both* deep and large, so both limits apply
+   * together.
+   */
+  maxDepthBelow?: number
+
+  /** Most nodes one stop may show. Applies together with `maxDepthBelow`. */
+  maxFrameNodes?: number
 }
 
 /**
@@ -47,6 +81,8 @@ export function buildFrames(
   options: FrameOptions = {},
 ): Frame[] {
   const measureSubtree = options.measureSubtree ?? subtreeBounds
+  const maxDepthBelow = options.maxDepthBelow ?? MAX_DEPTH_BELOW_FOCUS
+  const maxFrameNodes = options.maxFrameNodes ?? MAX_FRAME_NODES
   const allNodes = model.roots.flatMap(subtreeNodes)
   const frames: Frame[] = [
     {
@@ -64,10 +100,16 @@ export function buildFrames(
     const trail = [...path, node.title]
     const full = measureSubtree(node)
 
+    // A stop must be readable *and* presentable. Those are different tests:
+    // Cognitive Biases passes the first at 14.5px and fails the second, being
+    // 21 nodes across four levels.
+    const presentable =
+      depthBelow(node) <= maxDepthBelow && subtreeNodes(node).length <= maxFrameNodes
+
     const foldable =
       node.children.length === 0 ||
       depth >= MAX_FRAME_DEPTH ||
-      isReadable(full, viewport)
+      (isReadable(full, viewport) && presentable)
 
     if (foldable) {
       const nodes = subtreeNodes(node)

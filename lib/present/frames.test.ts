@@ -3,7 +3,19 @@ import { parseMup } from '../mup/parse'
 import { buildFrames } from './frames'
 import { outlinePlacements, placementBounds } from './compact'
 import { estimateNodeSize, subtreeNodes } from './geometry'
-import { REFERENCE_LANDSCAPE, REFERENCE_PORTRAIT } from './constants'
+import {
+  MAX_DEPTH_BELOW_FOCUS,
+  MAX_FRAME_DEPTH,
+  MAX_FRAME_NODES,
+  REFERENCE_LANDSCAPE,
+  REFERENCE_PORTRAIT,
+} from './constants'
+import type { MapNode } from '../mup/types'
+
+function depthBelow(node: MapNode): number {
+  if (node.children.length === 0) return 0
+  return 1 + Math.max(...node.children.map(depthBelow))
+}
 import productivity from '../../maps/productivity.json'
 import saas from '../../maps/saas.json'
 import critical from '../../maps/critical-thinking.json'
@@ -38,10 +50,39 @@ describe('buildFrames', () => {
         expect(covered.size).toBe(nodes)
       })
 
+      it('never puts a wall of content on one stop', () => {
+        // Readable is not the same as presentable. Cognitive Biases renders at
+        // 14.5px — perfectly legible — but 21 nodes across four levels is a
+        // wall, not a beat.
+        const model = parseMup(raw)
+        const frames = buildFrames(model, REFERENCE_LANDSCAPE)
+
+        for (const frame of frames.filter((f) => f.kind === 'subtree')) {
+          const focus = model.nodesById.get(frame.focusId!)!
+          // Past MAX_FRAME_DEPTH the recursion ceiling force-folds whatever is
+          // left, so the limits legitimately do not apply there. Map 3 reaches
+          // depth 10, so this branch is real rather than theoretical.
+          if (focus.depth >= MAX_FRAME_DEPTH) continue
+
+          expect(frame.nodeIds.length).toBeLessThanOrEqual(MAX_FRAME_NODES)
+          expect(depthBelow(focus)).toBeLessThanOrEqual(MAX_DEPTH_BELOW_FOCUS)
+        }
+
+        // A shallow stop is a node and its immediate children by construction,
+        // so it is always exactly one level.
+        for (const frame of frames.filter((f) => f.kind === 'shallow')) {
+          const focus = model.nodesById.get(frame.focusId!)!
+          expect(frame.nodeIds.length).toBe(focus.children.length + 1)
+        }
+      })
+
       it('produces a presentable number of stops', () => {
+        // The upper bound rose from 40 when the presentability limits landed:
+        // breaking up the walls on map 3 costs stops (35 → 58). That is the
+        // trade — fewer stops, or no slide with 21 nodes on it.
         const frames = buildFrames(parseMup(raw), viewport)
         expect(frames.length).toBeGreaterThanOrEqual(3)
-        expect(frames.length).toBeLessThanOrEqual(40)
+        expect(frames.length).toBeLessThanOrEqual(80)
       })
 
       it('gives every frame a label, unique id, and non-empty node list', () => {
