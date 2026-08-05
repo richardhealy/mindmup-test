@@ -346,6 +346,40 @@ right rather than a heading over chapters, so map 3's detached sticky keeps its
 place; and the contents lists each chapter with the size of its subtree, so the
 shape of the map is legible before you walk into it.
 
+### A chain is a sequence, not a hierarchy
+
+The Scientific Method chapter broke the outline: ten levels of indent pushed the
+text off the right edge. Capping the indent would have hidden the symptom, but
+the real finding was in the shape of the data — **every node in that branch has
+exactly one child**:
+
+```
+Scientific Method → Observation → Notice a Pattern → Ask a Question →
+Research Existing Knowledge → …
+```
+
+That is not a hierarchy. It is an author describing a **process** and drawing it
+as a chain, because a mind map has no other way to say "these happen in order".
+Rendering it as escalating nesting misreads the content. Numbered at one level,
+it reads the way it was meant. There are 10 such chains in that map.
+
+One correction on top of that, from seeing it on screen: **the head of a chain is
+a heading, not step one.** Flattening the whole run numbered "Climate Change" as
+a peer of "Evidence Review", when in fact it is a subject followed by a procedure
+applied to it. The head keeps its own line and level; only the tail is numbered.
+Both readings are asserted in tests, because the two shapes are genuinely
+different and a single rule has to serve both.
+
+The depth cap survives as a backstop for deep *branching*, where there is no
+sequence to collapse.
+
+### The detail panel on a phone
+
+Floating a panel over a phone-width column covered half the chapter. It now
+starts closed behind a tab that says how much is behind it — `Detail (3)` — and
+expands on tap. It is keyed by step, so moving on resets it; that avoids an
+effect synchronising state which component identity already determines.
+
 ### Sizing display type before layout exists
 
 The first cut of this style scaled type from the viewport alone, and it broke in
