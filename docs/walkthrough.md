@@ -131,6 +131,64 @@ broken. That costs the "surrounding map" context layer on those specific slides;
 the breadcrumb and counter still carry position, and subtree frames — 20 of the 26
 on map 3 — keep the dimmed context.
 
+## Key decision 4: the deck belongs to the form factor, not the window
+
+Two related problems, one fix.
+
+**Decks were unstable.** Because segmentation ran against the live viewport,
+resizing the window silently renumbered every slide — map 3 gives 26 stops at
+1440×900 and 52 at 809×851. "Slide 14" meant different things to different people,
+which quietly rules out shareable links or slide references.
+
+Segmentation now runs against a **fixed reference viewport per orientation**
+(1440×810 landscape, 390×844 portrait) while the camera still adapts to the real
+window. The deck is stable within a form factor. It differs between orientations,
+because a phone genuinely cannot show as much legibly as a laptop — stable within a
+form factor is an honest promise; stable across all of them would be a lie.
+
+**Portrait needed a different layout.** A phone is roughly 390×844 — aspect 0.46 —
+while a mind map is inherently landscape and radial. Placing children in a column
+*beside* the focus wastes the only axis a phone has. So portrait reads the branch
+downward: subtrees render as indented outlines, and node-plus-children stops stack
+vertically. Left/right stops being expressible as position, so it survives as order
+(right-hand group first, matching visit order) plus two weaker cues — a larger gap
+between groups and a deeper indent on the left-hand one.
+
+**And that exposed a flaw in the segmentation rule itself.** Readability was being
+tested against a subtree's *true* geometry even on portrait, where we render a
+compacted layout instead. The rule was rejecting layouts it was never going to
+draw. Map 3 shattered into **149 stops**. Testing readability against the layout
+actually rendered brings it to **34**, next to landscape's 35:
+
+| Map | Portrait (judged on true geometry) | Portrait (judged on rendered layout) | Landscape |
+|---|---|---|---|
+| Personal Productivity | 8 | 8 | 8 |
+| Launching a SaaS Product | 26 | 11 | 11 |
+| Critical Thinking | 149 | 34 | 35 |
+
+The general lesson is worth stating: **a layout heuristic has to be evaluated against
+the layout you will actually render.** Mine wasn't, and it was wrong in both
+orientations — it just happened to be much less visible in landscape.
+
+## Making the connectors move with the nodes
+
+Nodes were animated by CSS transition while connectors were SVG lines drawn straight
+at their destination coordinates, so on every transition the lines snapped to their
+final positions while the nodes were still gliding — connectors visibly detached
+from the boxes they connect.
+
+Fixed by giving both a single source of truth: one `requestAnimationFrame`
+interpolation drives node offsets *and* connector endpoints, and the camera uses a
+`cubic-bezier(0.33, 1, 0.68, 1)` curve matching the same easeOutCubic, so the camera
+and the contents don't drift against each other in flight.
+
+That change surfaced a real bug worth keeping: `requestAnimationFrame` does not run
+in a hidden tab, so changing slides in a backgrounded tab left nodes frozen part-way
+with nothing to restart them. A timeout now guarantees the animation settles whether
+or not a single frame is ever painted. I found this because the animation froze at
+about 7% in a headless browser pane — a good example of a test environment surfacing
+a bug that would have been rare and baffling in production.
+
 ## Smaller decisions
 
 - **Reading order:** right-side children by ascending rank, then left-side by
@@ -264,5 +322,10 @@ In rough priority order:
 7. **Real-map scale testing.** 222 nodes is comfortable; users have maps in the
    thousands. Rendering every node as a div and re-measuring on load will not hold,
    and would want virtualisation.
-8. **Touch and mobile**, PDF/deck export, and an accessibility pass beyond keyboard
-   navigation.
+8. **Touch gestures.** The portrait *layout* is done, but the input model is still
+   desktop: swipe for prev/next, and pinch-out to peek at the whole map and release
+   to return, would beat a breadcrumb that has to truncate at 390px.
+9. **Elbow connectors for outline layouts.** In the portrait indented outline the
+   centre-to-centre straight lines cross each other and read as slightly tangled;
+   right-angled connectors would suit a list far better.
+10. **PDF/deck export**, and an accessibility pass beyond keyboard navigation.
