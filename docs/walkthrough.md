@@ -318,6 +318,34 @@ shape of a node-by-node pitch through 222 nodes — the reference tool behaves t
 same way — so rather than hide it, the picker shows each style's step count for
 the chosen map before you commit to it.
 
+### The Chapters style, and what it proved
+
+The third style presents at a different **altitude**. Guided map and Cinematic
+both walk a map one idea at a time — right for delivery, but long. Chapters gives
+a contents stop and then one stop per top-level branch, each laid out as a
+readable outline.
+
+| Style | Altitude | Steps (map 3) |
+|---|---|---|
+| Guided map | an idea, in place on the map | 34 |
+| Chapters | a branch | 16 |
+| Cinematic | a single point | 157 |
+
+The same map is 16 or 157 steps depending on whether you are recapping it or
+delivering it. That spread is the argument for having styles at all.
+
+It was also the first real test of the abstraction, because it breaks an
+assumption both earlier styles shared: **it does not fit each beat to the
+screen.** A chapter is a document column that scrolls. Nothing in the interface
+had to change to allow that — `buildSteps` and a `Stage` were enough — which is
+the evidence that the boundary was drawn in the right place. Building it took one
+step builder, one component, and one line in the registry.
+
+Two smaller decisions inside it: a childless root becomes a chapter in its own
+right rather than a heading over chapters, so map 3's detached sticky keeps its
+place; and the contents lists each chapter with the size of its subtree, so the
+shape of the map is legible before you walk into it.
+
 ### Sizing display type before layout exists
 
 The first cut of this style scaled type from the viewport alone, and it broke in
