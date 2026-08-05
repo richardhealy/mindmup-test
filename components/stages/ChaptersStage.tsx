@@ -4,6 +4,7 @@ import type { MapNode } from '@/lib/mup/types'
 import type { StageProps } from '@/lib/present/style'
 import { chaptersOf, type ChapterStep } from '@/lib/present/styles/chapters'
 import { subtreeNodes } from '@/lib/present/geometry'
+import { outlineRows } from '@/lib/present/outline'
 
 /**
  * Chapters: the map at branch altitude, as a document.
@@ -61,7 +62,7 @@ export function ChaptersStage({ model, step }: StageProps<ChapterStep>) {
 
       {chapter.children.length > 0 ? (
         <div className="mt-10">
-          <Outline nodes={chapter.children} depth={0} />
+          <Outline nodes={chapter.children} />
         </div>
       ) : (
         <p className="mt-8 text-stone-500">No further detail in this chapter.</p>
@@ -80,36 +81,55 @@ function Surface({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Depth reads as indent and as weight, so a long chapter still has structure. */
-function Outline({ nodes, depth }: { nodes: MapNode[]; depth: number }) {
+const INDENT_REM = 1.15
+
+/**
+ * Rows rather than nested lists. `outlineRows` has already decided which runs
+ * are sequences and capped the indent, so this only has to draw them — depth as
+ * a left offset, and a step number where a run was recognised as a process.
+ */
+function Outline({ nodes }: { nodes: MapNode[] }) {
+  const rows = outlineRows(nodes)
+
   return (
-    <ul className={depth === 0 ? 'flex flex-col gap-5' : 'mt-2 flex flex-col gap-1.5'}>
-      {nodes.map((node) => (
-        <li key={node.id}>
-          <div className="flex items-baseline gap-3">
-            <span
-              aria-hidden
-              className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
-                depth === 0 ? 'bg-stone-900' : 'bg-stone-300'
-              }`}
-            />
-            <span
-              className={
-                depth === 0
-                  ? 'text-xl font-medium text-stone-900'
-                  : 'text-base text-stone-600'
-              }
-            >
-              {node.title}
-            </span>
-          </div>
-          {node.children.length > 0 ? (
-            <div className="ml-[1.125rem] border-l border-stone-200 pl-4">
-              <Outline nodes={node.children} depth={depth + 1} />
+    <ul className="flex flex-col">
+      {rows.map((row) => {
+        const top = row.depth === 0
+        const starts = row.sequence === 1
+        return (
+          <li
+            key={row.node.id}
+            className={top || starts ? 'mt-4 first:mt-0' : 'mt-1.5'}
+            style={{ paddingLeft: `${row.depth * INDENT_REM}rem` }}
+          >
+            <div className="flex items-baseline gap-3">
+              {row.sequence !== undefined ? (
+                <span className="w-6 shrink-0 text-right text-sm tabular-nums text-stone-400">
+                  {row.sequence}
+                </span>
+              ) : (
+                <span
+                  aria-hidden
+                  className={`h-1.5 w-1.5 shrink-0 translate-y-[-0.15em] rounded-full ${
+                    top ? 'bg-stone-900' : 'bg-stone-300'
+                  }`}
+                />
+              )}
+              <span
+                className={
+                  top && !row.sequence
+                    ? 'text-xl font-medium text-stone-900'
+                    : row.sequence !== undefined
+                      ? 'text-base text-stone-700'
+                      : 'text-base text-stone-600'
+                }
+              >
+                {row.node.title}
+              </span>
             </div>
-          ) : null}
-        </li>
-      ))}
+          </li>
+        )
+      })}
     </ul>
   )
 }

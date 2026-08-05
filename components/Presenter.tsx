@@ -160,7 +160,9 @@ export function Presenter({
         onNodeClick={jumpToNode}
       />
 
+      {/* Keyed by step so the drawer closes when you move on. */}
       <DetailPanel
+        key={step.id}
         nodes={framedNodes}
         supporting={framedSupporting}
         theme={style.theme}
