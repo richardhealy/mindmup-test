@@ -7,8 +7,7 @@ import { estimateNodeSize } from '@/lib/present/geometry'
 import type { Size } from '@/lib/present/compact'
 import { Chrome } from './Chrome'
 import { DetailPanel } from './DetailPanel'
-
-const FALLBACK_VIEWPORT = { width: 1440, height: 900 }
+import { useViewport } from './useViewport'
 
 interface Props {
   model: MapModel
@@ -26,18 +25,8 @@ interface Props {
  */
 export function Presenter({ model, style, supporting, onExit, onChangeStyle }: Props) {
   const shell = useRef<HTMLDivElement>(null)
-  const [viewport, setViewport] = useState(FALLBACK_VIEWPORT)
+  const viewport = useViewport(shell)
   const [index, setIndex] = useState(0)
-
-  useEffect(() => {
-    const measure = () => {
-      const el = shell.current
-      if (el) setViewport({ width: el.clientWidth, height: el.clientHeight })
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [])
 
   const sizeOf = useCallback((node: MapNode): Size => estimateNodeSize(node), [])
 

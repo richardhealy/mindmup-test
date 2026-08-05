@@ -1,8 +1,9 @@
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MapModel, MapNode } from '@/lib/mup/types'
 import type { Placement, Size } from '@/lib/present/compact'
+import { MapNodeView } from './MapNodeView'
 import { useAnimatedPlacements } from './useAnimatedPlacements'
 
 interface Props {
@@ -161,94 +162,5 @@ export function MapCanvas({
         )
       })}
     </div>
-  )
-}
-
-interface NodeViewProps {
-  node: MapNode
-  active: boolean
-  hidden: boolean
-  offset: { dx: number; dy: number } | null
-  onClick?: (id: string) => void
-  register: (el: HTMLElement | null) => void
-}
-
-/*
- * Memoised because the animation re-renders the canvas every frame while only a
- * handful of nodes are actually moving. `register` is deliberately excluded from
- * the comparison: it is an inline closure that changes identity on every render
- * and would defeat the memo entirely, and the element it captures is stable.
- */
-const MapNodeView = memo(MapNodeViewImpl, (prev, next) => {
-  return (
-    prev.node === next.node &&
-    prev.active === next.active &&
-    prev.hidden === next.hidden &&
-    prev.onClick === next.onClick &&
-    prev.offset?.dx === next.offset?.dx &&
-    prev.offset?.dy === next.offset?.dy
-  )
-})
-
-function MapNodeViewImpl({
-  node,
-  active,
-  hidden,
-  offset,
-  onClick,
-  register,
-}: NodeViewProps) {
-  const size = node.explicitSize ?? undefined
-  const isRoot = node.depth === 0 && node.kind === 'default'
-
-  // The baked-in coordinates space siblings ~80px apart, which assumes
-  // single-line nodes sized to their text. Wrapping a title makes the node
-  // taller than its slot and it collides with its neighbour, so ordinary nodes
-  // must not wrap. Stickies and images carry explicit dimensions and do wrap.
-  const wraps = size !== undefined
-
-  const palette =
-    node.kind === 'sticky'
-      ? 'bg-amber-100 text-stone-800 shadow-md'
-      : isRoot
-        ? 'bg-ink text-white shadow-md'
-        : 'bg-white text-ink shadow-sm'
-
-  const opacity = hidden ? 'opacity-0' : active ? 'opacity-100' : 'opacity-15'
-
-  // Only opacity transitions on this element: position is driven per-frame by
-  // useAnimatedPlacements, and a CSS transform transition would fight it.
-  return (
-    <button
-      type="button"
-      ref={register}
-      onClick={() => (hidden ? undefined : onClick?.(node.id))}
-      // A node hidden in a compacted frame must not be reachable by tab while
-      // it is invisible.
-      tabIndex={hidden ? -1 : 0}
-      className={`absolute rounded-xl px-4 py-3 text-left transition-opacity duration-700 ease-out ${palette} ${opacity} ${
-        hidden ? 'pointer-events-none' : 'cursor-pointer'
-      }`}
-      style={{
-        left: node.x,
-        top: node.y,
-        width: size?.width,
-        minHeight: size?.height,
-        fontSize: 19,
-        lineHeight: 1.25,
-        transform: offset ? `translate(${offset.dx}px, ${offset.dy}px)` : undefined,
-      }}
-    >
-      {node.imageUrl ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img src={node.imageUrl} alt={node.title} className="mb-2 w-full rounded" />
-      ) : null}
-      <span className={wraps ? 'whitespace-pre-wrap' : 'whitespace-nowrap'}>
-        {node.title}
-      </span>
-      {node.note || node.attachmentName ? (
-        <span className="ml-1.5 align-super text-xs opacity-50">●</span>
-      ) : null}
-    </button>
   )
 }

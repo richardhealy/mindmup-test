@@ -8,9 +8,9 @@ import { estimateNodeSize, subtreeNodes, unionRects } from '@/lib/present/geomet
 import { MAX_SCALE } from '@/lib/present/constants'
 import { GRID_BASE_PX, gridOpacity } from '@/lib/present/grid'
 import { MapCanvas } from './MapCanvas'
+import { useViewport } from './useViewport'
 
 const MIN_SCALE = 0.05
-const FALLBACK_VIEWPORT = { width: 1440, height: 900 }
 
 /**
  * The map itself, free to explore: scroll or pinch to zoom, drag to pan.
@@ -32,21 +32,11 @@ export function MapExplorer({
   header: React.ReactNode
 }) {
   const shell = useRef<HTMLDivElement>(null)
-  const [viewport, setViewport] = useState(FALLBACK_VIEWPORT)
+  const viewport = useViewport(shell)
   const [sizes, setSizes] = useState<Map<string, Size> | null>(null)
   const [userView, setUserView] = useState<Camera | null>(null)
 
   const onMeasure = useCallback((next: Map<string, Size>) => setSizes(next), [])
-
-  useEffect(() => {
-    const measure = () => {
-      const el = shell.current
-      if (el) setViewport({ width: el.clientWidth, height: el.clientHeight })
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [])
 
   const allNodes = useMemo(() => model.roots.flatMap(subtreeNodes), [model])
   const allIds = useMemo(() => new Set(allNodes.map((n) => n.id)), [allNodes])
