@@ -87,19 +87,28 @@ export function MapExplorer({
     [fitted],
   )
 
-  const onWheel = useCallback(
-    (e: React.WheelEvent) => {
-      const rect = shell.current?.getBoundingClientRect()
-      if (!rect) return
-      // Trackpad pinch arrives as ctrlKey+wheel; both should zoom.
-      zoomAbout(
-        Math.exp(-e.deltaY * 0.002),
-        e.clientX - rect.left,
-        e.clientY - rect.top,
-      )
-    },
-    [zoomAbout],
-  )
+  /*
+   * A native, non-passive listener rather than React's `onWheel`.
+   *
+   * Wheel listeners are passive by default, and React attaches its own at the
+   * root, so `preventDefault` from a synthetic handler does not reliably stop
+   * the browser scrolling. The result was the page scrolling *as well as* the
+   * map zooming, which showed up as a scrollbar appearing at the edge.
+   */
+  useEffect(() => {
+    const el = shell.current
+    if (!el) return
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const rect = el.getBoundingClientRect()
+      // Trackpad pinch arrives as ctrl+wheel; both should zoom.
+      zoomAbout(Math.exp(-e.deltaY * 0.002), e.clientX - rect.left, e.clientY - rect.top)
+    }
+
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [zoomAbout])
 
   const drag = useRef<{ x: number; y: number; tx: number; ty: number } | null>(null)
 
@@ -161,12 +170,11 @@ export function MapExplorer({
 
       <div
         ref={shell}
-        onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+        className="absolute inset-0 cursor-grab overflow-hidden overscroll-none touch-none active:cursor-grabbing"
         style={{
           /*
            * The dot grid is painted on the viewport, not on the transformed
