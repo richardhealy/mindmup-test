@@ -138,7 +138,7 @@ export function Presenter({
     if (!supporting || supporting.size === 0) return []
     return framedNodes.flatMap((node) => {
       const trails = supporting.get(node.id)
-      return trails ? [{ title: node.title, trails }] : []
+      return trails ? [{ id: node.id, title: node.title, trails }] : []
     })
   }, [framedNodes, supporting])
 

@@ -36,9 +36,12 @@ the slide number.
 | Style | What it is | Steps (map 3) |
 |---|---|---|
 | **Guided map** | The real map stays on screen; each step is a camera move over it. | 34 |
+| **Chapters** | One stop per top-level branch, each as a readable outline. A large map as a short deck. | 16 |
 | **Cinematic** | One idea at a time on black; branches introduced, then revealed point by point. | 157 |
 
-Counts are with **Simplify repeated detail** on (see below); without it they are 58
+The three sit at different altitudes — an idea, a branch, a single point — so the
+same map is 34, 16 or 157 steps depending on what you are doing with it. Counts
+are with **Simplify repeated detail** on (see below); without it they are 58, 16
 and 336.
 
 ## Large maps
