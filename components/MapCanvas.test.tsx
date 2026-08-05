@@ -38,7 +38,7 @@ describe('MapCanvas', () => {
     const onNodeClick = vi.fn()
     render(<MapCanvas model={m} activeIds={allIds(m)} onNodeClick={onNodeClick} />)
 
-    screen.getByRole('button', { name: /Child 0/ }).focus()
+    screen.getByRole('treeitem', { name: /Child 0/ }).focus()
     await userEvent.keyboard('{Enter}')
 
     expect(onNodeClick).toHaveBeenCalledExactlyOnceWith('root-child-0')
@@ -49,7 +49,7 @@ describe('MapCanvas', () => {
     const onNodeClick = vi.fn()
     render(<MapCanvas model={m} activeIds={allIds(m)} onNodeClick={onNodeClick} />)
 
-    screen.getByRole('button', { name: /Child 0/ }).focus()
+    screen.getByRole('treeitem', { name: /Child 0/ }).focus()
     await userEvent.keyboard(' ')
 
     expect(onNodeClick).toHaveBeenCalledExactlyOnceWith('root-child-0')
@@ -68,7 +68,7 @@ describe('MapCanvas', () => {
       />,
     )
 
-    const hidden = screen.getByRole('button', { name: /Child 0/ })
+    const hidden = screen.getByRole('treeitem', { name: /Child 0/ })
     hidden.focus()
     await userEvent.keyboard('{Enter}')
 

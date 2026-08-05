@@ -10,6 +10,11 @@ export interface NodeViewProps {
   offset: { dx: number; dy: number } | null
   onClick?: (id: string) => void
   register: (el: HTMLElement | null) => void
+  /** Position among siblings, 1-based, and how many there are. */
+  posInSet: number
+  setSize: number
+  /** True for the single node holding the tree's one tab stop. */
+  tabbable: boolean
 }
 
 /*
@@ -25,7 +30,10 @@ export const MapNodeView = memo(MapNodeViewImpl, (prev, next) => {
     prev.hidden === next.hidden &&
     prev.onClick === next.onClick &&
     prev.offset?.dx === next.offset?.dx &&
-    prev.offset?.dy === next.offset?.dy
+    prev.offset?.dy === next.offset?.dy &&
+    prev.posInSet === next.posInSet &&
+    prev.setSize === next.setSize &&
+    prev.tabbable === next.tabbable
   )
 })
 
@@ -36,6 +44,9 @@ function MapNodeViewImpl({
   offset,
   onClick,
   register,
+  posInSet,
+  setSize,
+  tabbable,
 }: NodeViewProps) {
   const size = node.explicitSize ?? undefined
   const isRoot = node.depth === 0 && node.kind === 'default'
@@ -61,10 +72,24 @@ function MapNodeViewImpl({
     <button
       type="button"
       ref={register}
+      role="treeitem"
+      // Lets the tree map a focus or key event back to the node it came from,
+      // without searching the ref map for the active element.
+      data-node-id={node.id}
+      aria-level={node.depth + 1}
+      aria-posinset={posInSet}
+      aria-setsize={setSize}
+      // Selection follows focus, the usual single-select tree pattern: the one
+      // node holding the tab stop is the one announced as current. It tracks
+      // `tabbable` because in this tree they are the same node by construction.
+      aria-selected={tabbable}
       onClick={() => (hidden ? undefined : onClick?.(node.id))}
-      // A node hidden in a compacted frame must not be reachable by tab while
-      // it is invisible.
-      tabIndex={hidden ? -1 : 0}
+      /*
+       * Roving tabindex: exactly one node in the whole map is tabbable, and the
+       * arrow keys move which one. The largest sample map has 222 nodes, so a
+       * tab stop each would bury everything after the map in the tab order.
+       */
+      tabIndex={tabbable && !hidden ? 0 : -1}
       className={`absolute rounded-xl px-4 py-3 text-left transition-opacity duration-700 ease-out ${palette} ${opacity} ${
         hidden ? 'pointer-events-none' : 'cursor-pointer'
       }`}

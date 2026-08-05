@@ -206,6 +206,9 @@ export function MapExplorer({
             onMeasure={onMeasure}
             onNodeClick={focusNode}
             placements={null}
+            // The explorer has no competing use for the arrow keys, so here they
+            // walk the tree. The presenter binds them to the deck and does not.
+            treeNavigation
           />
         </div>
       </div>
