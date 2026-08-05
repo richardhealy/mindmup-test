@@ -47,5 +47,7 @@ export interface PresentationStyle<S extends Step = Step> {
 }
 
 /** Styles are stored heterogeneously; each is internally consistent. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AnyStyle = PresentationStyle<any>
+// Both tools' suppressions target the *next* line, so they cannot be stacked —
+// ESLint's goes inline instead.
+// biome-ignore lint/suspicious/noExplicitAny: each style is internally consistent
+export type AnyStyle = PresentationStyle<any> // eslint-disable-line @typescript-eslint/no-explicit-any

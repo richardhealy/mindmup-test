@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "format": "biome format --write .",
-    "lint": "eslint",
+    "lint": "biome check . && eslint",
     "lint:fix": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
