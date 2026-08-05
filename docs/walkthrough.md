@@ -233,6 +233,35 @@ shape of a node-by-node pitch through 222 nodes — the reference tool behaves t
 same way — so rather than hide it, the picker shows each style's step count for
 the chosen map before you commit to it.
 
+### Sizing display type before layout exists
+
+The first cut of this style scaled type from the viewport alone, and it broke in
+two ways: "Common Misconception" overran its column and collided with the brace,
+and a phone got the desktop three-column arrangement squeezed to nothing.
+
+The insight is that **a long title is not the hard case — a long *word* is**.
+"Misconception" cannot be broken across lines, so it alone sets the largest size
+the column can accept, regardless of what the rest of the title needs.
+[`lib/present/typography.ts`](../../lib/present/typography.ts) binary-searches the largest size that fits, subject
+to both constraints: the longest unbreakable word must fit one line, and the
+wrapped whole must fit the box.
+
+It estimates rather than measures, because the size is needed *before* layout in
+order to compute the box. That is an acceptable trade here — being 10%
+conservative costs a little elegance, while overflowing costs legibility.
+
+Portrait gets a genuinely different arrangement rather than a squeezed one: title
+above, children below, and a vertical rule instead of a curly brace, which at
+phone width is decoration rather than structure.
+
+### Motion
+
+Two layers. Each beat enters with a 520ms fade-and-rise, so a slide *arrives*
+rather than cuts. Within an outline, each child fades in **and slides up** into
+place as it is revealed, rather than simply appearing. Unrevealed rows hold their
+height, so nothing jumps as the list fills. Both respect
+`prefers-reduced-motion`.
+
 **One caveat worth stating:** the reference deck's richness comes substantially
 from per-node iconography. The sample maps carry 0, 1 and 1 icons respectively,
 so covers here are almost entirely typographic. The style renders icons when they

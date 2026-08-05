@@ -61,25 +61,48 @@ export function Chrome({
         />
       </div>
 
-      {/* In a tree, "where am I" is a path, not an index. */}
-      <div className={`absolute left-6 top-6 max-w-[55%] text-sm ${c.muted}`}>
+      {/*
+        In a tree, "where am I" is a path, not an index. There is no room for a
+        four-level path on a phone, so narrow viewports keep the tail — the
+        levels nearest where you are — with a leading ellipsis marking what was
+        dropped, rather than wrapping into the style control.
+      */}
+      <div
+        className={`absolute left-4 top-5 text-sm sm:left-6 sm:top-6 ${c.muted}`}
+        style={{ maxWidth: 'calc(100% - 13rem)' }}
+      >
         {step.path.length === 0 ? (
-          <span className={`font-medium ${c.strong}`}>{step.label}</span>
+          <span className={`truncate font-medium ${c.strong}`}>{step.label}</span>
         ) : (
-          <nav className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {step.path.map((title, i) => (
-              <span key={`${title}-${i}`} className="flex items-center gap-2">
-                {i > 0 ? <span className={c.divider}>/</span> : null}
-                <span className={i === step.path.length - 1 ? `font-medium ${c.strong}` : ''}>
-                  {title}
+          <nav className="flex items-center gap-2 overflow-hidden">
+            {step.path.length > 2 ? (
+              <span className={`shrink-0 ${c.divider} sm:hidden`}>…</span>
+            ) : null}
+            {step.path.map((title, i) => {
+              const last = i === step.path.length - 1
+              // Everything but the last two levels is hidden on small screens.
+              const hideOnMobile = i < step.path.length - 2
+              return (
+                <span
+                  key={`${title}-${i}`}
+                  className={`flex min-w-0 items-center gap-2 ${
+                    hideOnMobile ? 'hidden sm:flex' : ''
+                  }`}
+                >
+                  {i > 0 ? <span className={`shrink-0 ${c.divider}`}>/</span> : null}
+                  <span
+                    className={`truncate ${last ? `font-medium ${c.strong}` : ''}`}
+                  >
+                    {title}
+                  </span>
                 </span>
-              </span>
-            ))}
+              )
+            })}
           </nav>
         )}
       </div>
 
-      <div className="absolute right-6 top-6 flex items-center gap-2">
+      <div className="absolute right-4 top-5 flex items-center gap-1 sm:right-6 sm:top-6 sm:gap-2">
         {onChangeStyle ? (
           <select
             value={styleId}

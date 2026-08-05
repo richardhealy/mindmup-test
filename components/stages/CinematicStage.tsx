@@ -3,56 +3,89 @@
 import type { MapNode } from '@/lib/mup/types'
 import type { StageProps } from '@/lib/present/style'
 import type { CinematicStep } from '@/lib/present/styles/cinematic'
+import { fitTextSize } from '@/lib/present/typography'
+import { PORTRAIT_MAX_ASPECT } from '@/lib/present/constants'
+
+interface Box {
+  width: number
+  height: number
+}
 
 /**
  * A cinematic deck: one idea on screen at a time, large, on black.
  *
  * Two beats. A *cover* introduces a node — its icon, if it has one, and its
- * title. An *outline* holds the node on the left and reveals its children on
- * the right, one per press, so a presenter controls the pace of a branch.
+ * title. An *outline* holds the node beside its children and reveals them one
+ * press at a time, so a presenter controls the pace of a branch.
+ *
+ * Portrait gets a different arrangement rather than a squeezed one: a phone has
+ * no horizontal room to put a title beside a list, so the branch reads downward.
  */
 export function CinematicStage({ model, step, viewport }: StageProps<CinematicStep>) {
   const node = model.nodesById.get(step.nodeId)
   if (!node) return null
 
-  return step.kind === 'cover' ? (
-    <Cover node={node} viewport={viewport} />
-  ) : (
-    <Outline node={node} revealed={step.revealed} viewport={viewport} />
-  )
-}
+  const portrait = viewport.width / viewport.height <= PORTRAIT_MAX_ASPECT
 
-/** Long titles must not overflow, so the type scale falls as the title grows. */
-function coverSize(title: string, viewport: { width: number; height: number }): number {
-  const budget = viewport.width * 0.8
-  const perChar = 0.56 // rough advance width at weight 700
-  const ideal = budget / Math.max(6, title.length) / perChar
-  return Math.max(32, Math.min(ideal, viewport.height * 0.18))
+  return step.kind === 'cover' ? (
+    <Cover key={step.id} node={node} viewport={viewport} portrait={portrait} />
+  ) : (
+    <Outline
+      key={node.id}
+      node={node}
+      revealed={step.revealed}
+      viewport={viewport}
+      portrait={portrait}
+    />
+  )
 }
 
 function Cover({
   node,
   viewport,
+  portrait,
 }: {
   node: MapNode
-  viewport: { width: number; height: number }
+  viewport: Box
+  portrait: boolean
 }) {
-  const fontSize = coverSize(node.title, node.imageUrl ? { ...viewport, width: viewport.width * 0.6 } : viewport)
+  const hasIcon = Boolean(node.imageUrl)
+  const pad = portrait ? 32 : 64
+
+  // The icon takes room from the title in landscape, but sits above it in
+  // portrait, so the title's box differs by orientation.
+  const boxWidth = viewport.width - pad * 2 - (hasIcon && !portrait ? viewport.width * 0.3 + 48 : 0)
+  const boxHeight = viewport.height * (hasIcon && portrait ? 0.42 : 0.62)
+
+  const fontSize = fitTextSize({
+    text: node.title,
+    boxWidth,
+    boxHeight,
+    maxSize: Math.min(viewport.height * 0.19, 160),
+  })
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center gap-12 px-16">
+    <div
+      className={`cine-enter absolute inset-0 flex items-center justify-center ${
+        portrait ? 'flex-col gap-8' : 'gap-12'
+      }`}
+      style={{ padding: pad }}
+    >
       {node.imageUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={node.imageUrl}
           alt=""
           className="shrink-0 object-contain"
-          style={{ maxHeight: viewport.height * 0.32, maxWidth: viewport.width * 0.3 }}
+          style={{
+            maxHeight: viewport.height * (portrait ? 0.24 : 0.32),
+            maxWidth: portrait ? viewport.width * 0.55 : viewport.width * 0.3,
+          }}
         />
       ) : null}
       <h1
         className="font-bold leading-[1.05] tracking-tight text-white"
-        style={{ fontSize }}
+        style={{ fontSize, maxWidth: boxWidth }}
       >
         {node.title}
       </h1>
@@ -64,40 +97,69 @@ function Outline({
   node,
   revealed,
   viewport,
+  portrait,
 }: {
   node: MapNode
   revealed: number
-  viewport: { width: number; height: number }
+  viewport: Box
+  portrait: boolean
 }) {
   const children = node.children
-  // The type scale has to answer to the child count: fourteen children cannot
-  // use the size two would.
-  const rowHeight = Math.min(96, (viewport.height * 0.72) / Math.max(3, children.length))
-  const childSize = Math.max(15, Math.min(rowHeight * 0.52, 44))
-  const parentSize = Math.max(childSize * 1.3, Math.min(viewport.height * 0.11, 84))
+  const pad = portrait ? 28 : 56
 
-  return (
-    <div className="absolute inset-0 flex items-center justify-center gap-8 px-12">
-      <h2
-        className="max-w-[34%] shrink-0 text-right font-bold leading-[1.05] tracking-tight text-white"
-        style={{ fontSize: parentSize }}
-      >
-        {node.title}
-      </h2>
+  const listHeight = viewport.height * (portrait ? 0.56 : 0.74)
+  const rowHeight = Math.min(portrait ? 64 : 96, listHeight / Math.max(3, children.length))
 
-      <Brace height={rowHeight * children.length} />
+  const childBoxWidth = portrait
+    ? viewport.width - pad * 2 - 28
+    : viewport.width * 0.46 - pad
 
-      <ul
-        className="flex min-w-0 flex-1 flex-col justify-center"
-        style={{ maxWidth: '52%' }}
-      >
-        {children.map((child, i) => (
+  // Every child is set at one size, chosen so the *longest* of them fits. Mixed
+  // sizes in a list read as emphasis that isn't meant.
+  const childSize = Math.min(
+    portrait ? 30 : 44,
+    rowHeight * 0.56,
+    ...children.map((c) =>
+      fitTextSize({
+        text: c.title,
+        boxWidth: childBoxWidth - (c.imageUrl ? rowHeight * 0.9 : 0),
+        boxHeight: rowHeight,
+        maxSize: portrait ? 30 : 44,
+        lineHeight: 1.15,
+      }),
+    ),
+  )
+
+  const titleBox = portrait
+    ? { width: viewport.width - pad * 2, height: viewport.height * 0.2 }
+    : { width: viewport.width * 0.36 - pad, height: viewport.height * 0.7 }
+
+  const parentSize = fitTextSize({
+    text: node.title,
+    boxWidth: titleBox.width,
+    boxHeight: titleBox.height,
+    maxSize: portrait
+      ? Math.min(viewport.height * 0.075, 46)
+      : Math.min(viewport.height * 0.11, 88),
+  })
+
+  const list = (
+    <ul
+      className="flex min-w-0 flex-col justify-center"
+      style={{ width: portrait ? '100%' : undefined, flex: portrait ? undefined : 1 }}
+    >
+      {children.map((child, i) => {
+        const shown = i < revealed
+        return (
           <li
             key={child.id}
-            className="flex items-center gap-4 transition-opacity duration-500 ease-out"
+            className="flex items-center gap-4"
             style={{
               height: rowHeight,
-              opacity: i < revealed ? 1 : 0,
+              opacity: shown ? 1 : 0,
+              transform: shown ? 'none' : 'translateY(14px)',
+              transition:
+                'opacity 460ms ease-out, transform 460ms cubic-bezier(0.33, 1, 0.68, 1)',
             }}
           >
             {child.imageUrl ? (
@@ -110,14 +172,52 @@ function Outline({
               />
             ) : null}
             <span
-              className="truncate text-white"
-              style={{ fontSize: childSize, lineHeight: 1.2 }}
+              className="min-w-0 text-white"
+              style={{ fontSize: childSize, lineHeight: 1.15 }}
             >
               {child.title}
             </span>
           </li>
-        ))}
-      </ul>
+        )
+      })}
+    </ul>
+  )
+
+  if (portrait) {
+    return (
+      <div
+        className="cine-enter absolute inset-0 flex flex-col justify-center gap-6"
+        style={{ padding: pad }}
+      >
+        <h2
+          className="font-bold leading-[1.05] tracking-tight text-white"
+          style={{ fontSize: parentSize }}
+        >
+          {node.title}
+        </h2>
+        {/* A vertical rule rather than a brace: a curly brace at phone width is
+            more decoration than structure. */}
+        <div className="flex min-h-0 gap-5">
+          <div className="w-px shrink-0 self-stretch bg-white/40" />
+          {list}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="cine-enter absolute inset-0 flex items-center justify-center gap-8"
+      style={{ padding: pad }}
+    >
+      <h2
+        className="shrink-0 text-right font-bold leading-[1.05] tracking-tight text-white"
+        style={{ fontSize: parentSize, width: titleBox.width }}
+      >
+        {node.title}
+      </h2>
+      <Brace height={rowHeight * children.length} />
+      {list}
     </div>
   )
 }
@@ -128,7 +228,6 @@ function Brace({ height }: { height: number }) {
   const h = Math.max(80, height)
   const r = Math.min(22, h / 6)
 
-  // Two hooks at the ends, two meeting at the middle point.
   const d = [
     `M ${w} 1`,
     `H ${r} A ${r} ${r} 0 0 0 ${r / 2} ${r}`,
