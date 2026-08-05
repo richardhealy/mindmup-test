@@ -57,9 +57,11 @@ describe('cameraFor', () => {
   })
 
   it('centres bounds with negative coordinates', () => {
+    // Real maps extend well into negative space on both axes.
     const bounds: Rect = { x: -3000, y: -2000, width: 500, height: 500 }
     const { scale, tx, ty } = cameraFor(bounds, viewport)
-    const centreX = tx + scale * (bounds.x + bounds.width / 2)
-    expect(centreX).toBeCloseTo(viewport.width / 2)
+
+    expect(tx + scale * (bounds.x + bounds.width / 2)).toBeCloseTo(viewport.width / 2)
+    expect(ty + scale * (bounds.y + bounds.height / 2)).toBeCloseTo(viewport.height / 2)
   })
 })
