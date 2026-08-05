@@ -138,7 +138,9 @@ export default function Home() {
                   demotedCount > 0
                     ? `Simplify repeated detail — this map repeats ${[...templates]
                         .slice(0, 2)
-                        .join(', ')} and others across ${demotedCount} nodes. Shown as supporting detail instead.`
+                        .join(
+                          ', ',
+                        )} and others across ${demotedCount} nodes. Shown as supporting detail instead.`
                     : null
                 }
                 onSimplifyChange={setSimplify}

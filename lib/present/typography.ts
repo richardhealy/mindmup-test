@@ -30,9 +30,7 @@ const DEFAULTS = {
 }
 
 function longestWordLength(text: string): number {
-  return text
-    .split(/\s+/)
-    .reduce((longest, word) => Math.max(longest, word.length), 0)
+  return text.split(/\s+/).reduce((longest, word) => Math.max(longest, word.length), 0)
 }
 
 /** Does `text` fit the box when set at `size`? */

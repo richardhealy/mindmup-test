@@ -54,7 +54,8 @@ function Cover({
 
   // The icon takes room from the title in landscape, but sits above it in
   // portrait, so the title's box differs by orientation.
-  const boxWidth = viewport.width - pad * 2 - (hasIcon && !portrait ? viewport.width * 0.3 + 48 : 0)
+  const boxWidth =
+    viewport.width - pad * 2 - (hasIcon && !portrait ? viewport.width * 0.3 + 48 : 0)
   const boxHeight = viewport.height * (hasIcon && portrait ? 0.42 : 0.62)
 
   const fontSize = fitTextSize({
@@ -108,7 +109,10 @@ function Outline({
   const pad = portrait ? 28 : 56
 
   const listHeight = viewport.height * (portrait ? 0.56 : 0.74)
-  const rowHeight = Math.min(portrait ? 64 : 96, listHeight / Math.max(3, children.length))
+  const rowHeight = Math.min(
+    portrait ? 64 : 96,
+    listHeight / Math.max(3, children.length),
+  )
 
   const childBoxWidth = portrait
     ? viewport.width - pad * 2 - 28

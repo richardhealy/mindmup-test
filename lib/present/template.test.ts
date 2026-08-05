@@ -131,7 +131,8 @@ describe('supportingDetail', () => {
 
     const withChain = [...model.nodesById.values()].find((n) =>
       n.children.some(
-        (c) => ids.has(c.id) && c.title === 'Common Misconception' && c.children.length > 0,
+        (c) =>
+          ids.has(c.id) && c.title === 'Common Misconception' && c.children.length > 0,
       ),
     )!
 

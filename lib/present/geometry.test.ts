@@ -14,9 +14,20 @@ import productivity from '../../maps/productivity.json'
 
 function node(partial: Partial<MapNode>): MapNode {
   return {
-    id: 'n', title: '', rank: 1, side: 'right', x: 0, y: 0, depth: 0,
-    kind: 'default', explicitSize: null, note: null, imageUrl: null,
-    attachmentName: null, parentId: null, children: [],
+    id: 'n',
+    title: '',
+    rank: 1,
+    side: 'right',
+    x: 0,
+    y: 0,
+    depth: 0,
+    kind: 'default',
+    explicitSize: null,
+    note: null,
+    imageUrl: null,
+    attachmentName: null,
+    parentId: null,
+    children: [],
     ...partial,
   }
 }

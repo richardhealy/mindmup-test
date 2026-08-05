@@ -40,7 +40,9 @@ describe('effectiveFontPx', () => {
   it('falls as content grows', () => {
     const small: Rect = { x: 0, y: 0, width: 1000, height: 700 }
     const large: Rect = { x: 0, y: 0, width: 20000, height: 14000 }
-    expect(effectiveFontPx(large, viewport)).toBeLessThan(effectiveFontPx(small, viewport))
+    expect(effectiveFontPx(large, viewport)).toBeLessThan(
+      effectiveFontPx(small, viewport),
+    )
   })
 })
 

@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  buildCinematicSteps,
-  CINEMATIC_MAX_DEPTH,
-  type CinematicStep,
-} from './cinematic'
+import { buildCinematicSteps, CINEMATIC_MAX_DEPTH, type CinematicStep } from './cinematic'
 import { parseMup } from '../../mup/parse'
 import type { MapNode } from '../../mup/types'
 import productivity from '../../../maps/productivity.json'
@@ -41,9 +37,7 @@ describe('buildCinematicSteps', () => {
     )
 
     expect(outlines).toHaveLength(root.children.length)
-    expect(outlines.map((s) => s.revealed)).toEqual(
-      root.children.map((_, i) => i + 1),
-    )
+    expect(outlines.map((s) => s.revealed)).toEqual(root.children.map((_, i) => i + 1))
   })
 
   it('does not give childless nodes a cover of their own', () => {

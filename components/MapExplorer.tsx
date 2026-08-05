@@ -142,7 +142,8 @@ export function MapExplorer({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === '0') setUserView(null)
-      if (e.key === '+' || e.key === '=') zoomAbout(1.2, viewport.width / 2, viewport.height / 2)
+      if (e.key === '+' || e.key === '=')
+        zoomAbout(1.2, viewport.width / 2, viewport.height / 2)
       if (e.key === '-') zoomAbout(1 / 1.2, viewport.width / 2, viewport.height / 2)
     }
     window.addEventListener('keydown', onKey)

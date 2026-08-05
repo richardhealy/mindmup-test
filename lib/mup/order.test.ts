@@ -23,8 +23,7 @@ describe('orderRanks', () => {
     // Real root ranks from the Critical Thinking map.
     const ranks = [1, 2, 4, 5, 6, 7, 8, -1, -1.5, -1.75, -2, -2.5, -3, 7.5]
     expect(orderRanks(ranks)).toEqual([
-      1, 2, 4, 5, 6, 7, 7.5, 8,
-      -1, -1.5, -1.75, -2, -2.5, -3,
+      1, 2, 4, 5, 6, 7, 7.5, 8, -1, -1.5, -1.75, -2, -2.5, -3,
     ])
   })
 

@@ -21,9 +21,20 @@ const sizeOf: SizeLookup = estimateNodeSize
 
 function node(partial: Partial<MapNode>): MapNode {
   return {
-    id: 'n', title: 'Node', rank: 1, side: 'right', x: 0, y: 0, depth: 0,
-    kind: 'default', explicitSize: null, note: null, imageUrl: null,
-    attachmentName: null, parentId: null, children: [],
+    id: 'n',
+    title: 'Node',
+    rank: 1,
+    side: 'right',
+    x: 0,
+    y: 0,
+    depth: 0,
+    kind: 'default',
+    explicitSize: null,
+    note: null,
+    imageUrl: null,
+    attachmentName: null,
+    parentId: null,
+    children: [],
     ...partial,
   }
 }
@@ -126,7 +137,10 @@ describe('compactPlacements', () => {
       const frame = [root, ...root.children]
 
       const original = boundsOfNodes(frame)
-      const compacted = placedBounds(frame, compactPlacements(root, root.children, sizeOf))
+      const compacted = placedBounds(
+        frame,
+        compactPlacements(root, root.children, sizeOf),
+      )
 
       expect(compacted.height).toBeLessThan(original.height / 3)
       expect(compacted.width).toBeLessThan(original.width * 1.3)

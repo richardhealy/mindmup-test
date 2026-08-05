@@ -24,13 +24,7 @@ interface Props {
  * you move between them, and how position is communicated. What a step *is*
  * and how it is drawn belong to the style.
  */
-export function Presenter({
-  model,
-  style,
-  supporting,
-  onExit,
-  onChangeStyle,
-}: Props) {
+export function Presenter({ model, style, supporting, onExit, onChangeStyle }: Props) {
   const shell = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState(FALLBACK_VIEWPORT)
   const [index, setIndex] = useState(0)
