@@ -70,7 +70,10 @@ Note there is no `linter` key yet — that is Task 3.
 {
   "$schema": "https://biomejs.dev/schemas/2.5.7/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "ignoreUnknown": true },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["**", "!maps/**", "!public/**"]
+  },
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -96,6 +99,18 @@ Note there is no `linter` key yet — that is Task 3.
 Run: `npx biome check --formatter-enabled=false --linter-enabled=false .`
 
 Expected: no `parse` diagnostics. Specifically, **no** error mentioning `Tailwind-specific syntax is disabled` against `app/globals.css`. If that error appears, `css.parser.tailwindDirectives` is not being read — fix it before continuing, because Task 2 cannot format a file it cannot parse.
+
+Two directories are excluded by `files.includes`, both established by trial:
+- `maps/**` — 5,000 lines of `.mup` fixture data across three files. Biome would reformat all of it, swamping Task 2's diff and destroying the `git diff -w` check, for no benefit. It is input data, not source.
+- `public/**` — five `create-next-app` SVGs (`file`, `globe`, `next`, `vercel`, `window`), none referenced anywhere in `app/`, `components/` or `lib/`. Biome flags each for `noSvgWithoutTitle`; they are static assets, not source. (Deleting them as dead scaffold is a reasonable separate cleanup, deliberately not done here.)
+
+Confirm both took effect:
+
+```bash
+npx biome check --max-diagnostics=200 . 2>&1 | grep -cE "^(maps|public)/"
+```
+
+Expected: `0`.
 
 - [ ] **Step 4: Add the scripts to `package.json`**
 
