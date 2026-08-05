@@ -366,12 +366,30 @@ trial found everything real.
 **Fix the code without adopting a linter.** The seventeen findings could be applied by
 hand today. Rejected because nothing then stops them recurring.
 
-## Follow-up, explicitly out of scope
+## Follow-up
 
-- Roving `tabindex` with `role="tree"` for map navigation.
-- A jsdom vitest project and component tests.
+**Done after the fact**, in the two commits following the seven above:
+
+- ~~A jsdom vitest project and component tests.~~ Two vitest projects — `lib` on `node`,
+  `components` on `jsdom` — with 24 component tests. The `ResizeObserver` double has to
+  fire on `observe()`, because `MapCanvas` draws connectors between *measured* centres and
+  a noop observer renders none.
+- ~~Roving `tabindex` with `role="tree"` for map navigation.~~ The map is a `role="tree"`
+  holding one tab stop; arrows move it, with right/left walking into and out of a branch.
+  222 tab stops on the Critical Thinking map became 1. Arrow navigation is opt-in and
+  only the explorer opts in — the presenter binds arrows to the deck.
+
+  Writing those tests first was what caught the key handler reading the current node from
+  React state rather than from what was actually focused, so a click followed by an arrow
+  press would have navigated from the wrong node.
+
+**Still out of scope:**
+
 - Revisiting the ESLint dependency once Biome's Next.js domain covers
   `eslint-config-next`'s App Router rules.
 - Consolidating `flatten` in `MapCanvas.tsx` with `subtreeNodes` in
   `lib/present/geometry.ts`, which needs a decision about where tree-walking helpers
   belong when both the explorer and the presenter want them.
+- Deleting the five unreferenced `create-next-app` SVGs in `public/`.
+- A real browser check. Everything here is verified by jsdom, the compiled CSS and the
+  type checker; nobody has yet looked at the running app with their eyes.
