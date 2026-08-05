@@ -21,6 +21,17 @@ function isReadable(bounds: Rect, viewport: Viewport): boolean {
   return effectiveFontPx(bounds, viewport) >= MIN_READABLE_PX
 }
 
+export interface FrameOptions {
+  /**
+   * How big a subtree will actually be *once rendered*. Defaults to its true
+   * baked-in geometry, which is right when we draw the real map. Portrait draws
+   * subtrees as indented outlines instead, and must be judged on those bounds —
+   * otherwise the rule rejects layouts it was never going to draw and shatters
+   * the deck into hundreds of stops.
+   */
+  measureSubtree?: (node: MapNode) => Rect
+}
+
 /**
  * Segment the map into stops. A subtree that stays readable at viewport size
  * becomes a single stop; one that does not becomes a shallow overview of the
@@ -30,7 +41,12 @@ function isReadable(bounds: Rect, viewport: Viewport): boolean {
  * deeply the author happened to nest things — which matters because the sample
  * maps range from depth 2 to depth 10.
  */
-export function buildFrames(model: MapModel, viewport: Viewport): Frame[] {
+export function buildFrames(
+  model: MapModel,
+  viewport: Viewport,
+  options: FrameOptions = {},
+): Frame[] {
+  const measureSubtree = options.measureSubtree ?? subtreeBounds
   const allNodes = model.roots.flatMap(subtreeNodes)
   const frames: Frame[] = [
     {
@@ -46,7 +62,7 @@ export function buildFrames(model: MapModel, viewport: Viewport): Frame[] {
 
   const visit = (node: MapNode, path: string[], depth: number): void => {
     const trail = [...path, node.title]
-    const full = subtreeBounds(node)
+    const full = measureSubtree(node)
 
     const foldable =
       node.children.length === 0 ||

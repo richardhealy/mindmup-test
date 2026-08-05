@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MapModel, MapNode } from '@/lib/mup/types'
 import type { Placement, Size } from '@/lib/present/compact'
+import { useAnimatedPlacements } from './useAnimatedPlacements'
 
 interface Props {
   model: MapModel
@@ -55,27 +56,46 @@ export function MapCanvas({
 
   const compacted = placements !== null
 
+  const restingPlace = useCallback(
+    (id: string): Placement => {
+      const node = model.nodesById.get(id)
+      return node ? { x: node.x, y: node.y } : { x: 0, y: 0 }
+    },
+    [model],
+  )
+
+  // Nodes and connectors both read from this, so they move together instead of
+  // the lines snapping to their destination while the nodes are still gliding.
+  const animated = useAnimatedPlacements(placements, restingPlace)
+
   const centres = useMemo(() => {
     const map = new Map<string, { cx: number; cy: number }>()
     for (const node of nodes) {
       const size = sizes.get(node.id)
       if (!size) continue
-      const at = placements?.get(node.id) ?? { x: node.x, y: node.y }
+      const at = animated?.get(node.id) ?? { x: node.x, y: node.y }
       map.set(node.id, { cx: at.x + size.width / 2, cy: at.y + size.height / 2 })
     }
     return map
-  }, [nodes, sizes, placements])
+  }, [nodes, sizes, animated])
 
   // In a compacted frame only the placed nodes have meaningful positions, so
   // everything else is hidden rather than left sitting at coordinates that no
-  // longer relate to what is on screen.
+  // longer relate to what is on screen. Hidden edges fade rather than vanish,
+  // for the same reason the nodes do.
   const isVisible = (id: string) => !compacted || placements.has(id)
 
   const line = (fromId: string, toId: string) => {
-    if (!isVisible(fromId) || !isVisible(toId)) return null
     const a = centres.get(fromId)
     const b = centres.get(toId)
-    return a && b ? { x1: a.cx, y1: a.cy, x2: b.cx, y2: b.cy } : null
+    if (!a || !b) return null
+    return {
+      x1: a.cx,
+      y1: a.cy,
+      x2: b.cx,
+      y2: b.cy,
+      visible: isVisible(fromId) && isVisible(toId),
+    }
   }
 
   const edges = nodes.flatMap((parent) =>
@@ -89,32 +109,38 @@ export function MapCanvas({
           const l = line(edge.from, edge.to)
           if (!l) return null
           const lit = activeIds.has(edge.from) && activeIds.has(edge.to)
+          const { visible, ...coords } = l
           return (
             <line
               key={`${edge.from}->${edge.to}`}
-              {...l}
+              {...coords}
               stroke={lit ? '#2C2E33' : '#D4D6DB'}
               strokeWidth={lit ? 2 : 1}
+              opacity={visible ? 1 : 0}
+              style={{ transition: 'opacity 700ms ease-out' }}
             />
           )
         })}
         {model.links.map((link) => {
           const l = line(link.fromId, link.toId)
           if (!l) return null
+          const { visible, ...coords } = l
           return (
             <line
               key={`x:${link.fromId}->${link.toId}`}
-              {...l}
+              {...coords}
               stroke="#9AA0AA"
               strokeWidth={1.5}
               strokeDasharray="6 6"
+              opacity={visible ? 1 : 0}
+              style={{ transition: 'opacity 700ms ease-out' }}
             />
           )
         })}
       </svg>
 
       {nodes.map((node) => {
-        const at = placements?.get(node.id)
+        const at = animated?.get(node.id)
         return (
           <MapNodeView
             key={node.id}
@@ -134,21 +160,40 @@ export function MapCanvas({
   )
 }
 
-function MapNodeView({
-  node,
-  active,
-  hidden,
-  offset,
-  onClick,
-  register,
-}: {
+interface NodeViewProps {
   node: MapNode
   active: boolean
   hidden: boolean
   offset: { dx: number; dy: number } | null
   onClick?: (id: string) => void
   register: (el: HTMLElement | null) => void
-}) {
+}
+
+/*
+ * Memoised because the animation re-renders the canvas every frame while only a
+ * handful of nodes are actually moving. `register` is deliberately excluded from
+ * the comparison: it is an inline closure that changes identity on every render
+ * and would defeat the memo entirely, and the element it captures is stable.
+ */
+const MapNodeView = memo(MapNodeViewImpl, (prev, next) => {
+  return (
+    prev.node === next.node &&
+    prev.active === next.active &&
+    prev.hidden === next.hidden &&
+    prev.onClick === next.onClick &&
+    prev.offset?.dx === next.offset?.dx &&
+    prev.offset?.dy === next.offset?.dy
+  )
+})
+
+function MapNodeViewImpl({
+  node,
+  active,
+  hidden,
+  offset,
+  onClick,
+  register,
+}: NodeViewProps) {
   const size = node.explicitSize ?? undefined
   const isRoot = node.depth === 0 && node.kind === 'default'
 
@@ -167,11 +212,13 @@ function MapNodeView({
 
   const opacity = hidden ? 'opacity-0' : active ? 'opacity-100' : 'opacity-15'
 
+  // Only opacity transitions on this element: position is driven per-frame by
+  // useAnimatedPlacements, and a CSS transform transition would fight it.
   return (
     <div
       ref={register}
       onClick={() => (hidden ? undefined : onClick?.(node.id))}
-      className={`absolute rounded-xl px-4 py-3 transition-all duration-700 ease-out ${palette} ${opacity} ${
+      className={`absolute rounded-xl px-4 py-3 transition-opacity duration-700 ease-out ${palette} ${opacity} ${
         hidden ? 'pointer-events-none' : 'cursor-pointer'
       }`}
       style={{

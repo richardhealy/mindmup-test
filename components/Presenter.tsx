@@ -5,8 +5,20 @@ import type { MapModel, MapNode, Rect } from '@/lib/mup/types'
 import { buildFrames } from '@/lib/present/frames'
 import { cameraFor } from '@/lib/present/camera'
 import { estimateNodeSize, unionRects } from '@/lib/present/geometry'
-import { compactPlacements, type Size } from '@/lib/present/compact'
-import { FRAME_PADDING_PX } from '@/lib/present/constants'
+import {
+  compactPlacements,
+  compactVertical,
+  outlinePlacements,
+  placementBounds,
+  type Size,
+} from '@/lib/present/compact'
+import { subtreeNodes } from '@/lib/present/geometry'
+import {
+  PORTRAIT_MAX_ASPECT,
+  REFERENCE_LANDSCAPE,
+  REFERENCE_PORTRAIT,
+} from '@/lib/present/constants'
+import { paddingFor } from '@/lib/present/camera'
 import { MapCanvas } from './MapCanvas'
 import { Chrome } from './Chrome'
 import { DetailPanel } from './DetailPanel'
@@ -31,7 +43,36 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const frames = useMemo(() => buildFrames(model, viewport), [model, viewport])
+  const portrait = viewport.width / viewport.height <= PORTRAIT_MAX_ASPECT
+
+  /*
+   * Segmentation runs against a fixed reference viewport for the orientation,
+   * not the live one. Otherwise resizing the window silently renumbers every
+   * slide — map 3 gives 26 stops at 1440x900 and 52 at 809x851, so a shared
+   * "slide 14" would mean different things to different people.
+   *
+   * The two orientations still get different decks, because a phone genuinely
+   * cannot show as much legibly as a laptop. Stable within a form factor is the
+   * honest promise; stable across all of them would be a lie.
+   */
+  const reference = portrait ? REFERENCE_PORTRAIT : REFERENCE_LANDSCAPE
+
+  const frames = useMemo(() => {
+    if (!portrait) return buildFrames(model, reference)
+
+    // Portrait renders subtrees as indented outlines, so segmentation has to be
+    // judged on those bounds. Measured against true geometry instead, map 3
+    // shatters into 149 stops because almost nothing radial fits a 390px screen.
+    return buildFrames(model, reference, {
+      measureSubtree: (node) =>
+        placementBounds(
+          subtreeNodes(node),
+          outlinePlacements(node, estimateNodeSize),
+          estimateNodeSize,
+        ),
+    })
+  }, [model, reference, portrait])
+
   const safeIndex = Math.min(index, frames.length - 1)
   const frame = frames[safeIndex]
 
@@ -55,14 +96,27 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
    * worth showing.
    */
   const placements = useMemo(() => {
-    if (frame.kind !== 'shallow' || !frame.focusId) return null
+    if (frame.kind === 'overview' || !frame.focusId) return null
     const focus = model.nodesById.get(frame.focusId)
     if (!focus) return null
 
+    if (portrait) {
+      // A tall screen reads the branch downward; a column beside the focus would
+      // waste the only axis it has. Subtrees become indented outlines, and the
+      // node-plus-children stops keep their left/right grouping.
+      return frame.kind === 'subtree'
+        ? outlinePlacements(focus, sizeOf)
+        : compactVertical(focus, focus.children, sizeOf)
+    }
+
+    // Landscape leaves subtree frames at their true coordinates — they already
+    // fit legibly, and the real geometry is the thing worth showing.
+    if (frame.kind === 'subtree') return null
+
     return compactPlacements(focus, focus.children, sizeOf, {
-      maxColumnHeight: Math.max(320, viewport.height - FRAME_PADDING_PX * 2),
+      maxColumnHeight: Math.max(320, viewport.height - paddingFor(viewport) * 2),
     })
-  }, [frame, model, sizeOf, viewport.height])
+  }, [frame, model, sizeOf, portrait, viewport])
 
   const bounds = useMemo(() => {
     const rects = frame.nodeIds.flatMap<Rect>((id) => {
@@ -134,9 +188,12 @@ export function Presenter({ model, onExit }: { model: MapModel; onExit: () => vo
   return (
     <div ref={shell} className="relative h-screen w-screen overflow-hidden bg-[#F7F7F8]">
       <div
-        className="absolute left-0 top-0 origin-top-left transition-transform duration-700 ease-out"
+        className="absolute left-0 top-0 origin-top-left"
         style={{
           transform: `translate(${camera.tx}px, ${camera.ty}px) scale(${camera.scale})`,
+          // easeOutCubic, matching useAnimatedPlacements exactly — otherwise the
+          // camera and the nodes drift against each other in flight.
+          transition: 'transform 700ms cubic-bezier(0.33, 1, 0.68, 1)',
         }}
       >
         <MapCanvas

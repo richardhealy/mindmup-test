@@ -1,5 +1,10 @@
 import type { Rect } from '../mup/types'
-import { BASE_FONT_PX, FRAME_PADDING_PX, MAX_SCALE } from './constants'
+import {
+  BASE_FONT_PX,
+  FRAME_PADDING_PX,
+  FRAME_PADDING_RATIO,
+  MAX_SCALE,
+} from './constants'
 
 export interface Viewport {
   width: number
@@ -12,10 +17,19 @@ export interface Camera {
   ty: number
 }
 
+/**
+ * Padding scales down on small screens. A fixed 80px border costs a phone 41% of
+ * its width, which is the difference between readable and not.
+ */
+export function paddingFor(viewport: Viewport): number {
+  return Math.min(FRAME_PADDING_PX, viewport.width * FRAME_PADDING_RATIO)
+}
+
 /** Scale that fits `bounds` inside `viewport`, with padding, never past MAX_SCALE. */
 export function fitScale(bounds: Rect, viewport: Viewport): number {
-  const usableWidth = Math.max(1, viewport.width - FRAME_PADDING_PX * 2)
-  const usableHeight = Math.max(1, viewport.height - FRAME_PADDING_PX * 2)
+  const padding = paddingFor(viewport)
+  const usableWidth = Math.max(1, viewport.width - padding * 2)
+  const usableHeight = Math.max(1, viewport.height - padding * 2)
 
   const byWidth = usableWidth / Math.max(1, bounds.width)
   const byHeight = usableHeight / Math.max(1, bounds.height)

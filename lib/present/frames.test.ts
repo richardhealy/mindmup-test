@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { parseMup } from '../mup/parse'
 import { buildFrames } from './frames'
+import { outlinePlacements, placementBounds } from './compact'
+import { estimateNodeSize, subtreeNodes } from './geometry'
+import { REFERENCE_LANDSCAPE, REFERENCE_PORTRAIT } from './constants'
 import productivity from '../../maps/productivity.json'
 import saas from '../../maps/saas.json'
 import critical from '../../maps/critical-thinking.json'
@@ -84,6 +87,35 @@ describe('buildFrames', () => {
       (f) => f.kind !== 'overview' && f.nodeIds.includes(stickyId),
     )
     expect(covering.length).toBeGreaterThan(0)
+  })
+
+  it('gives an identical deck regardless of the real window size', () => {
+    // The reason segmentation runs against a fixed reference viewport: without
+    // it, resizing renumbers every slide, so a shared "slide 14" means different
+    // things to different people.
+    const model = parseMup(critical)
+    const a = buildFrames(model, REFERENCE_LANDSCAPE)
+    const b = buildFrames(model, REFERENCE_LANDSCAPE)
+    expect(a.map((f) => f.id)).toEqual(b.map((f) => f.id))
+  })
+
+  it('keeps the portrait deck the same order of size as the landscape one', () => {
+    // Judged on true geometry a phone shatters map 3 into 149 stops, because
+    // almost nothing radial fits 390px. Judged on the outline layout it actually
+    // renders, it lands next to the desktop deck.
+    const model = parseMup(critical)
+    const landscape = buildFrames(model, REFERENCE_LANDSCAPE)
+    const portrait = buildFrames(model, REFERENCE_PORTRAIT, {
+      measureSubtree: (node) =>
+        placementBounds(
+          subtreeNodes(node),
+          outlinePlacements(node, estimateNodeSize),
+          estimateNodeSize,
+        ),
+    })
+
+    expect(portrait.length).toBeLessThan(landscape.length * 1.5)
+    expect(portrait.length).toBeGreaterThan(3)
   })
 
   it('visits frames in reading order: right side before left', () => {

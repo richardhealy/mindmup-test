@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { compactPlacements, type SizeLookup } from './compact'
+import {
+  compactPlacements,
+  compactVertical,
+  outlinePlacements,
+  placementBounds,
+  type SizeLookup,
+} from './compact'
+import { subtreeNodes } from './geometry'
+import { REFERENCE_PORTRAIT } from './constants'
 import { parseMup } from '../mup/parse'
 import { estimateNodeSize, unionRects, boundsOfNodes } from './geometry'
 import { effectiveFontPx } from './camera'
@@ -152,5 +160,97 @@ describe('compactPlacements', () => {
     const aspect = bounds.width / bounds.height
     expect(aspect).toBeGreaterThan(0.3)
     expect(aspect).toBeLessThan(6)
+  })
+})
+
+describe('compactVertical', () => {
+  it('stacks children below the focus, not beside it', () => {
+    const focus = node({ id: 'f', x: 0, y: 0 })
+    const children = [
+      node({ id: 'a', side: 'right', y: -2000 }),
+      node({ id: 'b', side: 'right', y: 2000 }),
+    ]
+    const p = compactVertical(focus, children, sizeOf)
+
+    expect(p.get('a')!.y).toBeGreaterThan(p.get('f')!.y)
+    expect(p.get('b')!.y).toBeGreaterThan(p.get('a')!.y)
+  })
+
+  it('produces a portrait-shaped frame where the landscape strategy does not', () => {
+    const model = parseMup(critical)
+    const root = model.roots[0]
+    const frame = [root, ...root.children]
+
+    const wide = placedBounds(frame, compactPlacements(root, root.children, sizeOf))
+    const tall = placedBounds(frame, compactVertical(root, root.children, sizeOf))
+
+    expect(tall.width).toBeLessThan(wide.width)
+    expect(tall.height).toBeGreaterThan(wide.height)
+  })
+
+  it('separates the two sides so the grouping survives without position', () => {
+    const focus = node({ id: 'f' })
+    const children = [
+      node({ id: 'r1', side: 'right' }),
+      node({ id: 'r2', side: 'right' }),
+      node({ id: 'l1', side: 'left' }),
+    ]
+    const p = compactVertical(focus, children, sizeOf)
+
+    const withinRight = p.get('r2')!.y - p.get('r1')!.y
+    const acrossSides = p.get('l1')!.y - p.get('r2')!.y
+    expect(acrossSides).toBeGreaterThan(withinRight)
+    expect(p.get('l1')!.x).toBeGreaterThan(p.get('r1')!.x)
+  })
+})
+
+describe('outlinePlacements', () => {
+  it('indents by depth and preserves pre-order', () => {
+    const grandchild = node({ id: 'g', title: 'G' })
+    const child = node({ id: 'c', title: 'C', children: [grandchild] })
+    const root = node({ id: 'r', title: 'R', x: 100, y: 50, children: [child] })
+
+    const p = outlinePlacements(root, sizeOf)
+    expect(p.get('r')!.x).toBeLessThan(p.get('c')!.x)
+    expect(p.get('c')!.x).toBeLessThan(p.get('g')!.x)
+    expect(p.get('r')!.y).toBeLessThan(p.get('c')!.y)
+    expect(p.get('c')!.y).toBeLessThan(p.get('g')!.y)
+  })
+
+  it('places every node in the subtree exactly once', () => {
+    const model = parseMup(critical)
+    const branch = model.roots[0].children[2]
+    const p = outlinePlacements(branch, sizeOf)
+    expect(p.size).toBe(subtreeNodes(branch).length)
+  })
+
+  it('is never wider than the true geometry of a branching subtree', () => {
+    const model = parseMup(critical)
+    for (const node of model.nodesById.values()) {
+      if (node.children.length === 0) continue
+      const nodes = subtreeNodes(node)
+      const outline = placementBounds(nodes, outlinePlacements(node, sizeOf), sizeOf)
+      expect(outline.width).toBeLessThanOrEqual(boundsOfNodes(nodes).width)
+    }
+  })
+
+  it('flips many subtrees from unreadable to readable on a phone', () => {
+    // This is why the outline exists. Not every subtree folds — the big ones
+    // still split, which is why map 3 keeps 34 portrait stops rather than 5 —
+    // but a large number that could never fit as a radial diagram fit as a list.
+    const model = parseMup(critical)
+
+    const flipped = [...model.nodesById.values()].filter((node) => {
+      if (node.children.length === 0) return false
+      const nodes = subtreeNodes(node)
+      const spatial = boundsOfNodes(nodes)
+      const outline = placementBounds(nodes, outlinePlacements(node, sizeOf), sizeOf)
+      return (
+        effectiveFontPx(spatial, REFERENCE_PORTRAIT) < MIN_READABLE_PX &&
+        effectiveFontPx(outline, REFERENCE_PORTRAIT) >= MIN_READABLE_PX
+      )
+    })
+
+    expect(flipped.length).toBeGreaterThan(10)
   })
 })
