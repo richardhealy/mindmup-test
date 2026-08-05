@@ -13,6 +13,8 @@ const FALLBACK_VIEWPORT = { width: 1440, height: 900 }
 interface Props {
   model: MapModel
   style: AnyStyle
+  /** Detail lifted out by template simplification, keyed by the node it hangs off. */
+  supporting?: Map<string, string[][]>
   onExit: () => void
   onChangeStyle?: (styleId: string) => void
 }
@@ -22,7 +24,13 @@ interface Props {
  * you move between them, and how position is communicated. What a step *is*
  * and how it is drawn belong to the style.
  */
-export function Presenter({ model, style, onExit, onChangeStyle }: Props) {
+export function Presenter({
+  model,
+  style,
+  supporting,
+  onExit,
+  onChangeStyle,
+}: Props) {
   const shell = useRef<HTMLDivElement>(null)
   const [viewport, setViewport] = useState(FALLBACK_VIEWPORT)
   const [index, setIndex] = useState(0)
@@ -126,6 +134,14 @@ export function Presenter({ model, style, onExit, onChangeStyle }: Props) {
     return ids.flatMap((id) => model.nodesById.get(id) ?? [])
   }, [step, model])
 
+  const framedSupporting = useMemo(() => {
+    if (!supporting || supporting.size === 0) return []
+    return framedNodes.flatMap((node) => {
+      const trails = supporting.get(node.id)
+      return trails ? [{ title: node.title, trails }] : []
+    })
+  }, [framedNodes, supporting])
+
   const dark = style.theme === 'dark'
   const Stage = style.Stage
 
@@ -144,7 +160,11 @@ export function Presenter({ model, style, onExit, onChangeStyle }: Props) {
         onNodeClick={jumpToNode}
       />
 
-      <DetailPanel nodes={framedNodes} theme={style.theme} />
+      <DetailPanel
+        nodes={framedNodes}
+        supporting={framedSupporting}
+        theme={style.theme}
+      />
 
       <Chrome
         step={step}

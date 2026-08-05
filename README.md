@@ -35,8 +35,24 @@ the slide number.
 
 | Style | What it is | Steps (map 3) |
 |---|---|---|
-| **Guided map** | The real map stays on screen; each step is a camera move over it. | 58 |
-| **Cinematic** | One idea at a time on black; branches introduced, then revealed point by point. | 336 |
+| **Guided map** | The real map stays on screen; each step is a camera move over it. | 34 |
+| **Cinematic** | One idea at a time on black; branches introduced, then revealed point by point. | 157 |
+
+Counts are with **Simplify repeated detail** on (see below); without it they are 58
+and 336.
+
+## Large maps
+
+Some maps are mostly scaffolding. The Critical Thinking sample repeats `Example`,
+`Common Misconception`, `Why people believe it` and `Discussion Question` across
+107 of its 222 nodes — half the map is a teaching template rather than ideas.
+
+The picker offers **Simplify repeated detail**, which lifts that scaffolding out
+of the slides and shows it as supporting detail beside them instead. It is
+detected, not configured: a title has to recur far above chance *and* head a
+shallow subtree, judged per node so the occasional occurrence carrying real
+content keeps its full treatment. Maps without a template are untouched — the
+SaaS and Productivity samples are byte-identical either way.
 
 Adding a style means writing a step builder and a `Stage` component and adding it
 to [`lib/present/styles/index.ts`](lib/present/styles/index.ts). Nothing in the presenter, navigation or

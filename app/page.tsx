@@ -4,6 +4,11 @@ import { useMemo, useState } from 'react'
 import { parseMup } from '@/lib/mup/parse'
 import { Presenter } from '@/components/Presenter'
 import { STYLES, DEFAULT_STYLE_ID, styleById } from '@/lib/present/styles'
+import {
+  detectTemplateTitles,
+  templateNodeIds,
+  pruneTemplates,
+} from '@/lib/present/template'
 import { estimateNodeSize } from '@/lib/present/geometry'
 import { REFERENCE_LANDSCAPE } from '@/lib/present/constants'
 import productivity from '@/maps/productivity.json'
@@ -35,8 +40,9 @@ export default function Home() {
   const [selected, setSelected] = useState<string | null>(null)
   const [styleId, setStyleId] = useState(DEFAULT_STYLE_ID)
   const [presenting, setPresenting] = useState(false)
+  const [simplify, setSimplify] = useState(true)
 
-  const model = useMemo(() => {
+  const parsed = useMemo(() => {
     const sample = SAMPLES.find((s) => s.key === selected)
     if (!sample) return null
     try {
@@ -45,6 +51,29 @@ export default function Home() {
       return null
     }
   }, [selected])
+
+  /*
+   * Some maps are mostly scaffolding. The Critical Thinking map repeats
+   * "Example", "Common Misconception", "Why people believe it" and "Discussion
+   * Question" across 107 of its 222 nodes — half the map is a teaching template
+   * rather than ideas. Presented as first-class content it dominates every
+   * slide; lifted out, the map returns to its real size of 115 ideas.
+   */
+  const templates = useMemo(
+    () => (parsed ? detectTemplateTitles(parsed) : new Set<string>()),
+    [parsed],
+  )
+
+  const demotedCount = useMemo(
+    () => (parsed ? templateNodeIds(parsed, templates).size : 0),
+    [parsed, templates],
+  )
+
+  const { model, supporting } = useMemo(() => {
+    if (!parsed) return { model: null, supporting: new Map<string, string[][]>() }
+    if (!simplify) return { model: parsed, supporting: new Map<string, string[][]>() }
+    return pruneTemplates(parsed, templateNodeIds(parsed, templates))
+  }, [parsed, templates, simplify])
 
   // Step counts differ enormously between styles, so show them before choosing
   // rather than letting someone discover a 335-step deck by walking into it.
@@ -69,6 +98,7 @@ export default function Home() {
       <Presenter
         model={model}
         style={style}
+        supporting={supporting}
         onExit={() => setPresenting(false)}
         onChangeStyle={(id) => setStyleId(id)}
       />
@@ -142,6 +172,27 @@ export default function Home() {
           ))}
         </ul>
       </section>
+
+      {demotedCount > 0 ? (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 px-5 py-4">
+          <input
+            type="checkbox"
+            checked={simplify}
+            onChange={(e) => setSimplify(e.target.checked)}
+            className="mt-1"
+          />
+          <span>
+            <span className="block font-medium text-stone-900">
+              Simplify repeated detail
+            </span>
+            <span className="mt-1 block text-sm text-stone-500">
+              This map repeats {[...templates].join(', ')} across {demotedCount} of its{' '}
+              {parsed?.nodesById.size} nodes. Showing them as supporting detail rather
+              than as points leaves {(parsed?.nodesById.size ?? 0) - demotedCount} ideas.
+            </span>
+          </span>
+        </label>
+      ) : null}
 
       <button
         onClick={() => setPresenting(true)}
