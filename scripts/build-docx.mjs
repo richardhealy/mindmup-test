@@ -30,6 +30,23 @@ const ACCENT = '8A5A12'
 const PAGE = { width: 12240, height: 15840 } // US Letter, DXA
 const CONTENT_DXA = 12240 - 1440 * 2
 const CONTENT_PX = 624 // 6.5in at 96dpi
+/*
+ * Leave a little under the 9in text height so a figure plus its caption still
+ * clears the bottom margin. A portrait diagram hits this limit before it hits
+ * the width one, and Word will happily run an oversized image off the page.
+ */
+const MAX_H_PX = 800
+
+/**
+ * Reads a PNG's pixel dimensions out of its IHDR chunk, which always sits at a
+ * fixed offset. Callers used to pass width and height by hand, which silently
+ * distorted the figure whenever an image was regenerated at a different size —
+ * and these get regenerated often, both from Mermaid and from Lucid.
+ */
+const pngSize = (file) => {
+  const buf = readFileSync(`docs/images/${file}`)
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }
+}
 
 const img = (file, width, height, caption) => {
   const out = [
@@ -57,9 +74,15 @@ const img = (file, width, height, caption) => {
   return out
 }
 
-/** Scales an image to the content width, preserving its aspect ratio. */
-const wide = (file, w, h, caption) =>
-  img(file, CONTENT_PX, Math.round((h / w) * CONTENT_PX), caption)
+/**
+ * Fits an image to the content width, or to the page height if that comes
+ * first, preserving its aspect ratio either way.
+ */
+const wide = (file, caption) => {
+  const { w, h } = pngSize(file)
+  const scale = Math.min(CONTENT_PX / w, MAX_H_PX / h)
+  return img(file, Math.round(w * scale), Math.round(h * scale), caption)
+}
 
 const p = (text, opts = {}) =>
   new Paragraph({
@@ -257,8 +280,6 @@ children.push(
 children.push(
   ...wide(
     'diagram-architecture.png',
-    4732,
-    2974,
     'Data flows down. Everything in lib/ is pure. components/ only draws.',
   ),
 )
@@ -413,9 +434,7 @@ children.push(
     'This is the most important slide in the deck. Here are the fourteen things this course covers. Fourteen labels, set at about 3 pixels, scattered across the full width of the map.',
   ),
 )
-children.push(
-  ...wide('spread-before.png', 1440, 900, 'Before. Stop 2 of 26, commit 63aad89.'),
-)
+children.push(...wide('spread-before.png', 'Before. Stop 2 of 26, commit 63aad89.'))
 children.push(
   p(
     'The camera was doing its job just fine. The geometry it was handed was the problem: in the baked coordinates, siblings sit far apart because their subtrees need the room, not because the parent to child relationship needs it. That frame spans 816 by 4056 pixels for fifteen nodes, which fits a 1440 by 900 viewport at scale 0.18.',
@@ -424,9 +443,7 @@ children.push(
     'So the fix is not in the camera. These frames get re-laid-out, with children stacked in a column beside the focus, keeping each child’s side and visit order and discarding only the distances, which mean nothing at that zoom. Height collapses by a factor of 6.9 and the same frame now fits at scale 1.31.',
   ),
 )
-children.push(
-  ...wide('spread-after.png', 1440, 900, 'After. Same stop, same map, same viewport.'),
-)
+children.push(...wide('spread-after.png', 'After. Same stop, same map, same viewport.'))
 
 children.push(h2('2. Legible, and still a wall'))
 children.push(
@@ -434,31 +451,25 @@ children.push(
     'Everything on this slide is readable at 14.5px, which is exactly why the rule accepted it. 21 nodes across four levels, folded into a single beat.',
   ),
 )
-children.push(
-  ...wide('wall-before.png', 1440, 900, 'Before. Stop 13 of 35, commit a0c8a8a.'),
-)
+children.push(...wide('wall-before.png', 'Before. Stop 13 of 35, commit a0c8a8a.'))
 children.push(
   p(
     'An audience cannot follow 21 nodes at once and a presenter has nothing to say about them as a unit. After the size and depth limits, the same branch is one clean beat, here are the eight cognitive biases, and each bias then gets its own stop. The repeated scaffolding sits in the panel to the right.',
   ),
 )
-children.push(
-  ...wide('wall-after.png', 1440, 900, 'After. Nine nodes, scaffolding moved aside.'),
-)
+children.push(...wide('wall-after.png', 'After. Nine nodes, scaffolding moved aside.'))
 
 children.push(h2('3. Display type that outgrew its box'))
 children.push(
   p('Misconception runs straight through the brace and collides with the child text.'),
 )
-children.push(
-  ...wide('type-before.png', 1440, 900, 'Before. Stop 31 of 336, commit 84a98aa.'),
-)
+children.push(...wide('type-before.png', 'Before. Stop 31 of 336, commit 84a98aa.'))
 children.push(
   p(
     'The type scale came from the viewport and ignored the text. And the hard case is not a long title. It is a long word. Misconception cannot break across lines, so on its own it sets the largest size the column can accept. The fix binary-searches the largest size that fits under both constraints, the longest unbreakable word on one line and the wrapped whole inside the box. It estimates rather than measures, because the size is needed before layout, so it can compute the box, and being 10% conservative costs a little elegance while overflowing costs legibility.',
   ),
 )
-children.push(...wide('type-after.png', 1440, 900, 'After. Title sized to its column.'))
+children.push(...wide('type-after.png', 'After. Title sized to its column.'))
 
 children.push(h2('4. Ten levels of indent, walking off the screen'))
 children.push(

@@ -3,6 +3,13 @@
 Three diagrams: how the system is put together, how a `.mup` file becomes a
 presentation, and how the work actually proceeded.
 
+The Mermaid blocks below are the version-controlled source, so a diagram can
+never drift from the repo without the diff showing it. The first two also exist
+as a Lucid document, which is what the Word deliverable prints:
+[MindMup Present Mode: architecture and pipeline](https://lucid.app/lucidchart/b0ca75db-b8ca-440c-861f-34dfe29e9bfa/view)
+(pages: Architecture, Pipeline). Edit whichever you prefer, but if you change one,
+change the other.
+
 ---
 
 ## 1. System architecture
