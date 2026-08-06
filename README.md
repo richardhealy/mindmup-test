@@ -28,13 +28,14 @@ Pick a map, explore it, then present it.
 npm test
 ```
 
-51 tests over the pure logic. Also `npm run typecheck` and `npm run lint`.
+170 tests — the pure logic under `lib/`, plus jsdom coverage of the canvas.
+Also `npm run typecheck` and `npm run lint`.
 
 ## Presentation styles
 
-A map can be presented in more than one visual language. Pick one on the home
-page, or switch mid-presentation — the switch preserves the node you are on, not
-the slide number.
+A map can be presented in more than one visual language. Choose one from
+**Present** in the map toolbar, or switch mid-presentation — the switch preserves
+the node you are on, not the slide number.
 
 | Style | What it is | Steps (map 3) |
 |---|---|---|
@@ -53,7 +54,7 @@ Some maps are mostly scaffolding. The Critical Thinking sample repeats `Example`
 `Common Misconception`, `Why people believe it` and `Discussion Question` across
 107 of its 222 nodes — half the map is a teaching template rather than ideas.
 
-The picker offers **Simplify repeated detail**, which lifts that scaffolding out
+The **Present** menu offers **Simplify repeated detail**, which lifts that scaffolding out
 of the slides and shows it as supporting detail beside them instead. It is
 detected, not configured: a title has to recur far above chance *and* head a
 shallow subtree, judged per node so the occasional occurrence carrying real
@@ -91,4 +92,6 @@ bounded by legibility rather than by tree depth.
 
 Everything above `components/` is pure and unit-tested; React only renders it.
 
-See [docs/walkthrough.md](docs/walkthrough.md) for the decisions and reasoning.
+See [docs/architecture.md](docs/architecture.md) for diagrams of the system, the
+presentation pipeline, and the process, and [docs/walkthrough.md](docs/walkthrough.md) for the decisions
+and reasoning.
