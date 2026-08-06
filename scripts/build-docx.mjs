@@ -3,6 +3,7 @@
  *
  * Run with: node scripts/build-docx.mjs
  */
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import {
   AlignmentType,
@@ -47,6 +48,15 @@ const pngSize = (file) => {
   const buf = readFileSync(`docs/images/${file}`)
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }
 }
+
+/*
+ * The commit count and branch name are read from git, not typed in. They were
+ * typed in once and went stale within a day: the document claimed 46 commits on
+ * a feat/present-mode branch that had since been merged and deleted.
+ */
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
+const gitCount = git('rev-list', '--count', 'HEAD')
+const gitBranch = git('rev-parse', '--abbrev-ref', 'HEAD')
 
 const img = (file, width, height, caption) => {
   const out = [
@@ -200,7 +210,7 @@ children.push(
     ],
   }),
   rich(['Live demo   '], 'https://mindmup-test.vercel.app'),
-  rich(['Source   '], 'Git repository, 46 commits on the feat/present-mode branch'),
+  rich(['Source   '], `Git repository, ${gitCount} commits on the ${gitBranch} branch`),
   rich(['Verify   '], 'npm install, then npm test for 170 tests, or npm run dev'),
   new Paragraph({ spacing: { after: 200 }, children: [] }),
 )
