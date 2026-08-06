@@ -92,6 +92,7 @@ bounded by legibility rather than by tree depth.
 
 Everything above `components/` is pure and unit-tested; React only renders it.
 
-See [docs/architecture.md](docs/architecture.md) for diagrams of the system, the
-presentation pipeline, and the process, and [docs/walkthrough.md](docs/walkthrough.md) for the decisions
-and reasoning.
+See [docs/architecture.md](docs/architecture.md) for diagrams of the system, the presentation
+pipeline, and the process; [docs/issues.md](docs/issues.md) for before/after screenshots of the four
+problems that only showed up on screen; and [docs/walkthrough.md](docs/walkthrough.md) for the
+decisions and reasoning.

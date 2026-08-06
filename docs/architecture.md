@@ -180,7 +180,8 @@ made it vacuous — caught a cinematic depth cap that silently dropped 39 nodes.
 was a wrong *assumption* (that a capped node still surfaces in an ancestor's
 outline), not a typo.
 
-**The browser caught what tests structurally could not.** Frames clipping
+**The browser caught what tests structurally could not.** (Four of these are
+documented with before/after screenshots in [issues.md](issues.md).) Frames clipping
 themselves, siblings overlapping, notes never appearing, ten levels of indent
 running off the screen, the dot grid crawling while zooming. All of these came
 from reasonable assumptions that only break against real data at real sizes,
