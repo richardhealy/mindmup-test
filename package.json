@@ -15,7 +15,8 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "shots": "node scripts/shots.mjs",
     "diagrams": "node scripts/diagrams.mjs",
-    "docx": "node scripts/build-docx.mjs"
+    "docx": "node scripts/build-docx.mjs",
+    "safari": "node scripts/safari.mjs"
   },
   "dependencies": {
     "next": "16.3.0",

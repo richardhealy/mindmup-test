@@ -105,7 +105,12 @@ async function checkChromeOnScreen(page, where) {
     for (const bar of bars) {
       const r = bar.getBoundingClientRect()
       if (r.width === 0 && r.height === 0) continue
-      if (r.bottom > limit + 1 || r.top < -1 || r.left < -1 || r.right > window.innerWidth + 1) {
+      if (
+        r.bottom > limit + 1 ||
+        r.top < -1 ||
+        r.left < -1 ||
+        r.right > window.innerWidth + 1
+      ) {
         out.push({
           name: bar.getAttribute('data-chrome'),
           box: `${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`,
@@ -118,7 +123,10 @@ async function checkChromeOnScreen(page, where) {
     report(where, 'no [data-chrome] on the stop, so navigation is missing entirely')
   }
   for (const o of found.out) {
-    report(where, `chrome "${o.name}" at ${o.box} escapes the ${found.w}x${found.limit} viewport`)
+    report(
+      where,
+      `chrome "${o.name}" at ${o.box} escapes the ${found.w}x${found.limit} viewport`,
+    )
   }
 }
 
@@ -170,18 +178,39 @@ async function checkWheelSwallowed(page, where) {
   if (prevented === null) {
     report(where, 'nothing under the centre of the viewport to receive a wheel event')
   } else if (prevented === false) {
-    report(where, 'wheel was not preventDefault-ed, so the page scrolls as well as zooming')
+    report(
+      where,
+      'wheel was not preventDefault-ed, so the page scrolls as well as zooming',
+    )
   }
 }
 
-/** A pan gesture has to move the map, not scroll the document. */
+/**
+ * A pan gesture has to move the map, not scroll the document.
+ *
+ * touch-action is not inherited, but the behaviour the engine applies is the
+ * intersection of the hit element's value with its ancestors' — so reading the
+ * hit element alone is wrong. On the SaaS map the fitted view happens to put a
+ * node dead centre, and a node declares `auto` while the pan surface above it
+ * declares `none`; checking only the node reported a working surface as broken.
+ */
 async function checkTouchPan(page, where) {
-  const action = await page.evaluate(`(() => {
-    const el = ${centreTarget}
-    return el ? getComputedStyle(el).touchAction : null
+  const chain = await page.evaluate(`(() => {
+    let el = ${centreTarget}
+    const seen = []
+    while (el && el !== document.documentElement) {
+      seen.push(getComputedStyle(el).touchAction)
+      el = el.parentElement
+    }
+    return seen
   })()`)
-  if (action && action !== 'none' && action !== 'pinch-zoom') {
-    report(where, `pan surface touch-action is "${action}", so the engine takes the gesture for page scrolling`)
+  if (chain.length === 0) {
+    report(where, 'nothing under the centre of the viewport to receive a pan')
+  } else if (!chain.some((a) => a === 'none' || a === 'pinch-zoom')) {
+    report(
+      where,
+      `no ancestor of the pan surface blocks touch scrolling (chain: ${chain.join(' < ')})`,
+    )
   }
 }
 
@@ -235,7 +264,8 @@ for (const kase of CASES) {
           throw new Error('Present button not found')
         }
         await page.waitForTimeout(400)
-        if (!(await clickByText(page, style))) throw new Error(`style not found: ${style}`)
+        if (!(await clickByText(page, style)))
+          throw new Error(`style not found: ${style}`)
         await page.waitForTimeout(1000)
 
         for (let i = 0; i < steps; i++) {

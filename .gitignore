@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Cross-engine screenshots: regenerate with `npm run safari -- --shots`
+docs/images/webkit/
